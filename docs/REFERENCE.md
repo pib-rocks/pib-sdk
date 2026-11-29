@@ -29,6 +29,7 @@ Two things are true of every module here:
 - [`pib_sdk.robot`](#pib_sdkrobot) — bundles the four core clients
 - [`pib_sdk.ros_client`](#pib_sdkros_client) — the shared rosbridge connection
 - [`pib_sdk.features.drawing`](#pib_sdkfeaturesdrawing) — image-to-trajectory drawing
+- [`pib_sdk.features.gestures`](#pib_sdkfeaturesgestures) — look at, point to, greet, locate objects
 - [`pib_sdk.features.poses`](#pib_sdkfeaturesposes) — poses from Cerebra
 - [`pib_sdk.features.programs`](#pib_sdkfeaturesprograms) — run Blockly programs
 - [`pib_sdk.features.buttons`](#pib_sdkfeaturesbuttons) — RGB-button bindings
@@ -779,6 +780,57 @@ directly from your own point lists.
 | `Trajectory` | `(motor_names, side, waypoints_deg)`; `len(trajectory)` is waypoint count | immutable |
 | `Trajectory.play` | `(writer, *, rate_hz=8.0, stop=None) -> None`; sends each waypoint, sleeping `1/rate_hz`; `stop() -> bool` may cancel | zero/negative rates and writer errors propagate; ignores writer's boolean result |
 | `sketch_to_trajectory` | `(sketch, surface, side=RIGHT, *, rpy_deg=None, points_per_stroke=30, initial_guess_deg=None, ik_options=None) -> Trajectory` | skips individual IK `ValueError`s; raises `ValueError` if no point is reachable; other model/numeric errors propagate |
+
+---
+
+## `pib_sdk.features.gestures`
+
+Social gestures aimed at a target: turn the head toward it, point at it,
+wave to or offer a handshake to a person standing there, and convert a point
+seen by the head camera into the base frame. Targets are **millimetres in
+pib's base frame** (`-Y` forward, `+X` the robot's left, `+Z` up — the frame
+of `ik` and `DrawingSurface`). Every gesture is solved on the Pinocchio
+models from `pib_sdk.robot_model`, so geometry and joint directions come only
+from the bundled URDF. Nothing moves until `Gesture.play`.
+
+```python
+from pib_sdk.control import Write
+from pib_sdk.features.gestures import greet, locate_object, look_at, point_to
+
+cup = locate_object([120.0, -40.0, 900.0], head_deg=(0.0, 0.0))  # camera mm -> base mm
+with Write(host="localhost") as writer:
+    look_at(cup).play(writer)
+    point_to(cup, side="right", style="bent_arm", hand="index_finger").play(writer)
+    greet(cup, side="right", style="wave").play(writer)
+```
+
+Each solver aims one axis at the target with a few joints and keeps the
+others fixed: the camera's optical axis (pan and tilt) for `look_at`; the
+shoulder-to-palm line (both shoulder joints, elbow straightened) for a
+straight arm; the elbow-to-palm line (shoulder vertical, upper-arm rotation,
+elbow, starting from the chain's `rest` shoulders) for a bent arm and a
+handshake; the upper arm (both shoulder joints, hand raised) for a wave. A
+coarse grid search over the free joints' limits followed by a bounded pattern
+search keeps the result inside the URDF limits and the `[-90, 90]` degree
+range `Write.move` accepts.
+
+| API | Signature / result | Errors and notes |
+|---|---|---|
+| `GestureError` | `ValueError` subclass | target out of reach within joint limits, or inside the safety distance |
+| `PointingStyle` | `STRAIGHT_ARM`, `BENT_ARM` (`str` enum) | strings accepted wherever a style is taken |
+| `GreetingStyle` | `WAVE`, `SHAKE_HANDS` (`str` enum) | — |
+| `HandShape` | `INDEX_FINGER`, `OPEN_HAND` (`str` enum); finger angles in `HAND_SHAPES_DEG` (−90 open … +90 closed) | — |
+| `Gesture` | `(name, motor_names, waypoints_deg, side=None)`; `len(gesture)` is the waypoint count | `ValueError` when empty or a waypoint has the wrong width |
+| `Gesture.target_deg` | `dict[str, float]`; the aimed pose (first waypoint) | read-only |
+| `Gesture.play` | `(writer, *, hold_s=0.6, stop=None) -> bool`; one `Write.move` per waypoint, motor names interleaved with angles | `True` only if every move succeeded; `stop() -> bool` may cancel; writer errors propagate |
+| `look_at` | `(target_mm, *, tilt_limit_deg=HEAD_TILT_LIMIT_DEG) -> Gesture`; head motors only | `GestureError` outside pan/tilt limits; tilt is also capped at ±40° by default to protect the head cabling |
+| `locate_object` | `(camera_xyz_mm, *, head_deg=None, telemetry=None, telemetry_host="localhost", telemetry_port=9090) -> np.ndarray`; optical-frame point (`+Z` along the view) to base-frame mm | reads the commanded head pose from telemetry when `head_deg` is omitted; `KeyError` if a head motor is missing |
+| `point_to` | `(target_mm, side=RIGHT, *, style=BENT_ARM, hand=OPEN_HAND, min_distance_mm=None) -> Gesture`; arm plus hand motors | `GestureError` when closer than `MIN_TARGET_DISTANCE_MM` (straight 800, bent 500 mm from the pivot joint) or not aimable within 2° |
+| `greet` | `(target_mm, side=RIGHT, *, style=WAVE, repetitions=3, amplitude_deg=20.0, min_distance_mm=None) -> Gesture`; aimed pose, `repetitions` elbow swings of ±`amplitude_deg` (clipped at joint limits), back to the aimed pose; open hand | `GestureError` as for `point_to`, with a 30° aiming tolerance; `ValueError` for negative `repetitions` |
+
+A straight arm can only aim into the cone its shoulder joints reach within
+the ±90° motor range (forward-and-outward on the arm's own side); use the
+other arm or `bent_arm` for targets straight ahead or across the body.
 
 ---
 

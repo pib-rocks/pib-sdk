@@ -249,6 +249,7 @@ with Robot(host="pib.local") as robot:
 | Read a motor's last commanded position / live current draw | `pib_sdk.telemetry.Telemetry` |
 | Talk to pib-backend's REST API directly (poses, programs, motors, camera, voice assistant...) | `pib_sdk.backend.BackendClient` |
 | Turn an image into an arm-drawn trajectory | `pib_sdk.features.drawing` |
+| Look at, point to, or greet a target; locate what the camera sees | `pib_sdk.features.gestures` |
 | Drive to / save poses created in Cerebra | `pib_sdk.features.poses` |
 | Run or stop a Blockly program saved in Cerebra | `pib_sdk.features.programs` |
 | See/change which program an RGB button triggers | `pib_sdk.features.buttons` |

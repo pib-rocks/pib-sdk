@@ -194,6 +194,12 @@ flowchart TD
     kinematics --> drawing
     robot_model --> drawing
 
+    pin --> gestures["features/gestures.py"]
+    control --> gestures
+    kinematics --> gestures
+    robot_model --> gestures
+    telemetry -.-> gestures
+
     backend --> poses["features/poses.py"]
     control --> poses
     telemetry --> poses
