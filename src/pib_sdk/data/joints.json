@@ -1,0 +1,266 @@
+{
+  "schemaVersion": 1,
+  "source": "pib 5s release catalogue, driven joints",
+  "joints": [
+    {
+      "key": "elbow_left",
+      "urdfJoint": "dof_elbow_left",
+      "limitsRad": [
+        0.0,
+        2.35619
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "elbow_right",
+      "urdfJoint": "dof_elbow_right",
+      "limitsRad": [
+        0.0,
+        2.35619
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "index_left_stretch",
+      "urdfJoint": "dof_index_left_stretch",
+      "limitsRad": [
+        0.0,
+        1.5708
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "index_right_stretch",
+      "urdfJoint": "dof_index_right_stretch",
+      "limitsRad": [
+        0.0,
+        1.5708
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "lower_arm_left_rotation",
+      "urdfJoint": "dof_lower_arm_left_rotation",
+      "limitsRad": [
+        -1.5708,
+        1.5708
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "lower_arm_right_rotation",
+      "urdfJoint": "dof_lower_arm_right_rotation",
+      "limitsRad": [
+        -1.5708,
+        1.5708
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "middle_left_stretch",
+      "urdfJoint": "dof_middle_left_stretch",
+      "limitsRad": [
+        0.0,
+        1.5708
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "middle_right_stretch",
+      "urdfJoint": "dof_middle_right_stretch",
+      "limitsRad": [
+        0.0,
+        1.5708
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "pinky_left_stretch",
+      "urdfJoint": "dof_pinky_left_stretch",
+      "limitsRad": [
+        0.0,
+        1.5708
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "pinky_right_stretch",
+      "urdfJoint": "dof_pinky_right_stretch",
+      "limitsRad": [
+        0.0,
+        1.5708
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "ring_left_stretch",
+      "urdfJoint": "dof_ring_left_stretch",
+      "limitsRad": [
+        0.0,
+        1.5708
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "ring_right_stretch",
+      "urdfJoint": "dof_ring_right_stretch",
+      "limitsRad": [
+        0.0,
+        1.5708
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "shoulder_horizontal_left",
+      "urdfJoint": "dof_shoulder_horizontal_left",
+      "limitsRad": [
+        0.0,
+        3.14159
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "shoulder_horizontal_right",
+      "urdfJoint": "dof_shoulder_horizontal_right",
+      "limitsRad": [
+        0.0,
+        3.14159
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "shoulder_vertical_left",
+      "urdfJoint": "dof_shoulder_vertical_left",
+      "limitsRad": [
+        0.0,
+        3.14159
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "shoulder_vertical_right",
+      "urdfJoint": "dof_shoulder_vertical_right",
+      "limitsRad": [
+        0.0,
+        3.14159
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "thumb_left_opposition",
+      "urdfJoint": "dof_thumb_left_opposition",
+      "limitsRad": [
+        0.0,
+        2.0944
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "thumb_left_stretch",
+      "urdfJoint": "dof_thumb_left_stretch",
+      "limitsRad": [
+        0.0,
+        1.5708
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "thumb_right_opposition",
+      "urdfJoint": "dof_thumb_right_opposition",
+      "limitsRad": [
+        0.0,
+        2.0944
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "thumb_right_stretch",
+      "urdfJoint": "dof_thumb_right_stretch",
+      "limitsRad": [
+        0.0,
+        1.5708
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "tilt_forward_motor",
+      "urdfJoint": "dof_tilt_forward_motor",
+      "limitsRad": [
+        -0.785398,
+        0.785398
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "turn_head_motor",
+      "urdfJoint": "dof_turn_head_motor",
+      "limitsRad": [
+        -1.5708,
+        1.5708
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "upper_arm_left_rotation",
+      "urdfJoint": "dof_upper_arm_left_rotation",
+      "limitsRad": [
+        -1.5708,
+        1.5708
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "upper_arm_right_rotation",
+      "urdfJoint": "dof_upper_arm_right_rotation",
+      "limitsRad": [
+        -1.5708,
+        1.5708
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "wrist_left",
+      "urdfJoint": "dof_wrist_left",
+      "limitsRad": [
+        -0.523599,
+        0.523599
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    },
+    {
+      "key": "wrist_right",
+      "urdfJoint": "dof_wrist_right",
+      "limitsRad": [
+        -0.523599,
+        0.523599
+      ],
+      "zeroRad": 0.0,
+      "ratio": 1.0
+    }
+  ]
+}
