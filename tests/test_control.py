@@ -97,9 +97,10 @@ def test_degrees_to_internal_units_scales_by_one_hundred():
     assert _degrees_to_internal_units(-90.0) == -9000.0
 
 
-def test_degrees_to_internal_units_rejects_out_of_range():
-    with pytest.raises(ValueError, match="between -90 and 90"):
-        _degrees_to_internal_units(90.5)
+def test_degrees_to_internal_units_does_not_apply_a_global_window():
+    # Per-joint limits are the authority now; the centidegree path just scales.
+    assert _degrees_to_internal_units(120.0) == 12000.0
+    assert _degrees_to_internal_units(-120.0) == -12000.0
 
 
 # --------------------------------------------------------------------------- #
@@ -227,7 +228,7 @@ def test_move_vector_mode_sends_one_point_with_all_positions(fake_roslibpy):
     writer = Write(host="localhost")
     services["/apply_joint_trajectory"].default_response = {"successful": True, "results": []}
 
-    writer.move("elbow_right", 45.0, "wrist_right", -10.0)
+    writer.move_deg("elbow_right", 45.0, "wrist_right", -10.0)
 
     trajectory = services["/apply_joint_trajectory"].calls[0]["joint_trajectory"]
     points = trajectory["points"]
@@ -247,13 +248,13 @@ def test_move_uniform_mode_sends_one_point_with_repeated_angles(fake_roslibpy):
     writer = Write(host="localhost")
     services["/apply_joint_trajectory"].default_response = {"successful": True, "results": []}
 
-    writer.move(right_arm, -30.0)
+    writer.move_deg(right_arm, 20.0)
 
     trajectory = services["/apply_joint_trajectory"].calls[0]["joint_trajectory"]
     points = trajectory["points"]
     assert trajectory["joint_names"] == control._MOTOR_GROUPS["right_arm"]
     assert len(points) == 1
-    expected = [np.deg2rad(-30.0)] * len(trajectory["joint_names"])
+    expected = [np.deg2rad(20.0)] * len(trajectory["joint_names"])
     np.testing.assert_allclose(points[0]["positions"], expected, rtol=0, atol=1e-12)
 
 
@@ -273,7 +274,7 @@ def test_apply_joint_trajectory_surfaces_per_motor_error_codes(fake_roslibpy):
         ],
     }
 
-    assert writer.move("elbow_right", 45.0, "wrist_right", -10.0) is False
+    assert writer.move_deg("elbow_right", 45.0, "wrist_right", -10.0) is False
     result = writer.last_joint_trajectory_result
     assert result is not None
     assert result.successful is False

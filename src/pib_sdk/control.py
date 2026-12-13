@@ -8,13 +8,23 @@
 * batched multi-joint moves sent as a single joint-trajectory request,
 * dictionary-based motor settings layered on a :data:`DEFAULT_SETTINGS`
   baseline, and
-* a :meth:`Write.move` API accepting either one angle applied to every selected
-  motor (*uniform mode*) or one angle per motor (*vector mode*).
+* a :meth:`Write.move_rad` / :meth:`Write.move_deg` API accepting either one
+  angle applied to every selected motor (*uniform mode*) or one angle per motor
+  (*vector mode*).
 
-:class:`Write.move` accepts angles in degrees within ``[-90, 90]``; joint
-positions on rosbridge (``/apply_joint_trajectory`` and ``/joint_trajectory``)
-are sent in **radians**. Kinematics elsewhere in the SDK uses radians
-canonically (see :mod:`pib_sdk.kinematics`); positions remain millimetres.
+**Radians are canonical.** :meth:`Write.move_rad` takes radians and is the
+primary entry point; :meth:`Write.move_deg` takes degrees and converts with
+:func:`numpy.deg2rad` before following the same path. Joint positions on
+rosbridge (``/apply_joint_trajectory`` and ``/joint_trajectory``) are radians
+too, as is everything in :mod:`pib_sdk.kinematics`; positions remain
+millimetres. :meth:`Write.move` is kept as a deprecated alias of
+:meth:`Write.move_deg`.
+
+Every commanded joint is checked against its own mechanical range from
+:mod:`pib_sdk.joint_limits`, so a value outside that joint's limits raises
+:class:`pib_sdk.joint_limits.JointLimitError` before anything is sent. There is
+no global ±90 degree window any more: a joint such as a shoulder may travel up
+to π radians while a wrist stops at ±π/6.
 """
 
 from __future__ import annotations
@@ -24,12 +34,15 @@ import logging
 import numbers
 import threading
 import time
+import warnings
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
 import roslibpy
 
+from pib_sdk.joint_limits import JointLimitError as JointLimitError  # re-exported for callers
+from pib_sdk.joint_limits import validate_rad
 from pib_sdk.ros_client import get_ros, release_ros
 
 logger = logging.getLogger("pib.control")
@@ -67,8 +80,13 @@ right_hand = _Token("right_hand")
 left_hand = _Token("left_hand")
 head = _Token("head")
 
-# Zero angle, handy as an explicit target: ``w.move(All, zero_position)``.
+# Zero angle, handy as an explicit target: ``w.move_deg(All, zero_position)``.
 zero_position: int = 0
+
+# Hand targets in radians. Native zero is the open hand; closing bends the
+# fingers to 90 degrees, which is each finger joint's mechanical stop.
+OPEN_HAND_RAD: float = 0.0
+CLOSED_HAND_RAD: float = float(np.pi / 2.0)
 
 # Motor names grouped by body part; group tokens expand to these lists.
 _MOTOR_GROUPS: dict[str, list[str]] = {
@@ -229,16 +247,17 @@ def _expand_motor_specs(specs: list[str | _Token]) -> list[str]:
 
 
 def _degrees_to_internal_units(position_deg: float) -> float:
-    """Convert degrees in ``[-90, 90]`` to pib-backend centidegree integers (×100)."""
-    if not -90.0 <= float(position_deg) <= 90.0:
-        raise ValueError(f"position_deg must be between -90 and 90 (got {position_deg})")
+    """Convert degrees to pib-backend centidegree integers (×100).
+
+    This is the unit conversion for pib-backend's stored positions; it does not
+    range-check, because the per-joint limits in
+    :func:`pib_sdk.joint_limits.validate_rad` are the authority.
+    """
     return float(round(float(position_deg) * 100.0))
 
 
 def _degrees_to_radians(position_deg: float) -> float:
-    """Convert public move() degrees in ``[-90, 90]`` to radians for rosbridge."""
-    if not -90.0 <= float(position_deg) <= 90.0:
-        raise ValueError(f"position_deg must be between -90 and 90 (got {position_deg})")
+    """Convert degrees to radians for rosbridge; limits are checked per joint."""
     return float(np.deg2rad(float(position_deg)))
 
 
@@ -301,15 +320,41 @@ def _parse_vector_move(
 
 def _parse_uniform_move(
     args: list[str | _Token | float],
+    unit: str = "degree",
 ) -> tuple[list[str], float]:
     """Parse *uniform-mode* move arguments: selectors followed by one angle."""
     *specs, last = args
     if not isinstance(last, numbers.Real):
-        raise TypeError("Uniform mode requires a single trailing degree number.")
+        raise TypeError(f"Uniform mode requires a single trailing {unit} number.")
     motor_names = _expand_motor_specs(specs)
     if not motor_names:
         raise ValueError("No motors specified for move()")
     return motor_names, float(last)
+
+
+def _parse_move_arguments(
+    args: list[str | _Token | int | float],
+    unit: str = "degree",
+) -> tuple[list[str], list[float]]:
+    """Parse a uniform- or vector-mode move into ``(motor_names, angles)`` in ``unit``."""
+    parsed = _parse_vector_move(list(args))
+    if parsed is not None:
+        return parsed
+    joint_names, uniform_angle = _parse_uniform_move(list(args), unit)
+    return joint_names, [uniform_angle] * len(joint_names)
+
+
+def _validated_positions_rad(joint_names: list[str], positions_rad: list[float]) -> list[float]:
+    """Check every position against its joint's mechanical range.
+
+    Raises :class:`pib_sdk.joint_limits.JointLimitError` (naming the joint, the
+    rejected value and its limits) before any command reaches the robot.
+    """
+    if len(joint_names) != len(positions_rad):
+        raise ValueError("joint_names and positions must have the same length")
+    return [
+        validate_rad(name, position) for name, position in zip(joint_names, positions_rad)
+    ]
 
 
 # --------------------------------------------------------------------------- #
@@ -318,16 +363,17 @@ def _parse_uniform_move(
 class Write:
     """Service-based motor control over rosbridge.
 
-    Public ``move`` angles are degrees; joint positions on rosbridge are radians.
+    Angles are radians canonically (:meth:`move_rad`); :meth:`move_deg` accepts
+    degrees and converts. Joint positions on rosbridge are radians.
 
     Example
     -------
     >>> w = Write(host="localhost", port=9090, debug=False)
     >>> w.set(All, default)               # apply DEFAULT_SETTINGS to every motor
     >>> w.set(left_hand, velocity=6000)   # override settings for a group
-    >>> w.move(right_arm, -30.0)          # uniform: one angle for the whole group
-    >>> w.move(left_arm, a, b, c, d, e, f)    # vector: one angle per joint
-    >>> w.move(All, zero_position)        # everything to zero
+    >>> w.move_rad(right_arm, -0.5)       # uniform: one angle for the whole group
+    >>> w.move_rad(left_arm, *q_rad)      # vector: one angle per joint
+    >>> w.move_deg(All, zero_position)    # everything to native zero
     """
 
     def __init__(
@@ -471,35 +517,63 @@ class Write:
         return confirmed.is_set()
 
     # -- movement ----------------------------------------------------------- #
-    def move(self, *args: str | _Token | int | float) -> bool:
-        """Move one or more motors, in uniform or vector mode.
+    def move_rad(self, *args: str | _Token | int | float) -> bool:
+        """Move one or more motors to positions in **radians**, uniform or vector mode.
 
-        * Uniform: ``move(selectors..., angle)`` applies one angle to every
+        * Uniform: ``move_rad(selectors..., angle)`` applies one angle to every
           selected motor.
-        * Vector: ``move(name, a, token, b, c, ...)`` takes one angle per motor,
-          consuming one angle per name and one angle per motor of a group token.
+        * Vector: ``move_rad(name, a, token, b, c, ...)`` takes one angle per
+          motor, consuming one angle per name and one angle per motor of a group
+          token.
 
         A lone hand-action token (``open_left_hand`` ...) performs that action.
-        Angles are in degrees within ``[-90, 90]``.
+        Every selected joint is validated against its own mechanical range from
+        :mod:`pib_sdk.joint_limits`; an out-of-range value raises
+        :class:`pib_sdk.joint_limits.JointLimitError` and nothing is sent.
         """
         if not args:
-            raise ValueError("move() requires arguments")
-
+            raise ValueError("move_rad() requires arguments")
         if len(args) == 1 and isinstance(args[0], _Token) and args[0].name in _HAND_ACTIONS:
             return self._move_hand(args[0])
+        joint_names, positions_rad = _parse_move_arguments(list(args), unit="radian")
+        return self._move_positions_rad(joint_names, positions_rad)
 
-        parsed = _parse_vector_move(list(args))
-        if parsed is not None:
-            joint_names, degrees = parsed
-        else:
-            joint_names, uniform_deg = _parse_uniform_move(list(args))
-            degrees = [uniform_deg] * len(joint_names)
+    def move_deg(self, *args: str | _Token | int | float) -> bool:
+        """Move one or more motors to positions in **degrees**, uniform or vector mode.
 
-        positions_rad = [_degrees_to_radians(angle) for angle in degrees]
-        result = self._send_joint_trajectory(joint_names, positions_rad)
+        Same grammar as :meth:`move_rad`. Degrees are converted with
+        :func:`numpy.deg2rad` and then validated per joint, so ``move_deg`` and
+        :meth:`move_rad` send the same trajectory for the same physical command.
+        """
+        if not args:
+            raise ValueError("move_deg() requires arguments")
+        if len(args) == 1 and isinstance(args[0], _Token) and args[0].name in _HAND_ACTIONS:
+            return self._move_hand(args[0])
+        joint_names, degrees = _parse_move_arguments(list(args), unit="degree")
+        return self._move_positions_rad(joint_names, [_degrees_to_radians(d) for d in degrees])
+
+    def move(self, *args: str | _Token | int | float) -> bool:
+        """Deprecated alias of :meth:`move_deg`; use :meth:`move_rad` or :meth:`move_deg`.
+
+        Kept so existing degree-based callers keep working through one release.
+        It emits :class:`DeprecationWarning` and forwards every argument to
+        :meth:`move_deg` unchanged.
+        """
+        warnings.warn(
+            "Write.move() is deprecated: use Write.move_rad() for radians or "
+            "Write.move_deg() for degrees.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self.move_deg(*args)
+
+    def _move_positions_rad(self, joint_names: list[str], positions_rad: list[float]) -> bool:
+        """Validate per-joint limits, then send one point with all positions."""
+        validated = _validated_positions_rad(joint_names, positions_rad)
+        result = self._send_joint_trajectory(joint_names, validated)
         ok = result.successful
         if ok and self.verify_echo:
-            ok = self._await_trajectory_echo(joint_names, positions_rad)
+            ok = self._await_trajectory_echo(joint_names, validated)
         return ok
 
     def send_timed_trajectory_rad(
@@ -519,7 +593,7 @@ class Write:
         return self._send_timed_trajectory(
             joint_names,
             waypoints,
-            lambda positions_deg: [_degrees_to_radians(p) for p in positions_deg],
+            lambda positions_deg: [float(np.deg2rad(p)) for p in positions_deg],
         )
 
     def send_timed_trajectory(
@@ -540,7 +614,9 @@ class Write:
         when working in radians or degrees.
         """
         return self._send_timed_trajectory(
-            joint_names, waypoints, lambda positions: [_centidegrees_to_radians(p) for p in positions]
+            joint_names,
+            waypoints,
+            lambda positions: [_centidegrees_to_radians(p) for p in positions],
         )
 
     def _send_timed_trajectory(
@@ -564,17 +640,22 @@ class Write:
         return self._apply_joint_trajectory_message(joint_names, points)
 
     def _move_hand(self, action: _Token) -> bool:
-        """Open or close a hand (fingers to -90 to open, +90 to close)."""
+        """Open or close a hand.
+
+        Native zero is the open hand, so *open* targets 0 rad and *close*
+        targets ``pi / 2`` rad (90 degrees) on the hand's finger motors; their
+        mechanical ranges all start at 0 and reach at least ``pi / 2``.
+        """
         hand_targets = {
-            "open_left_hand": (left_hand, -90.0),
-            "close_left_hand": (left_hand, 90.0),
-            "open_right_hand": (right_hand, -90.0),
-            "close_right_hand": (right_hand, 90.0),
+            "open_left_hand": (left_hand, OPEN_HAND_RAD),
+            "close_left_hand": (left_hand, CLOSED_HAND_RAD),
+            "open_right_hand": (right_hand, OPEN_HAND_RAD),
+            "close_right_hand": (right_hand, CLOSED_HAND_RAD),
         }
         if action.name not in hand_targets:
             raise ValueError(f"Unknown hand action {action}")
-        hand, angle = hand_targets[action.name]
-        return self.move(hand, angle)
+        hand, target_rad = hand_targets[action.name]
+        return self.move_rad(hand, target_rad)
 
     @staticmethod
     def _trajectory_point(
@@ -729,7 +810,12 @@ def _build_argument_parser() -> argparse.ArgumentParser:
 
     move_parser = subcommands.add_parser("move", help="Move motors")
     move_parser.add_argument(
-        "names", nargs="+", help="names/tokens and degrees (vector or uniform modes)"
+        "names",
+        nargs="+",
+        help="names/tokens and angles (vector or uniform modes); degrees unless --rad",
+    )
+    move_parser.add_argument(
+        "--rad", action="store_true", help="Interpret the angles as radians instead of degrees"
     )
     move_parser.add_argument("--verify-echo", action="store_true")
     return parser
@@ -782,7 +868,8 @@ def _run_move(writer: Write, args: argparse.Namespace) -> bool:
         _TOKENS_BY_NAME[name] if name in _MOVE_TOKEN_NAMES else _coerce_number_or_name(name)
         for name in args.names
     ]
-    return writer.move(*parsed)
+    move = writer.move_rad if args.rad else writer.move_deg
+    return move(*parsed)
 
 
 def _cli() -> None:
