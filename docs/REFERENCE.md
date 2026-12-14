@@ -226,17 +226,17 @@ degrees with `Rz(yaw) @ Ry(pitch) @ Rx(roll)`.
 zero — arms down along the body, elbows straight, palms inward, fingers open — and
 the SDK's chains (both arms, the head) run on it directly. Only the 26 driven joints
 are named by the API; the 18 finger followers stay in the model but outside every
-chain. Measured palm positions at the named postures (mm, published base frame;
-the origin is the export's `root` link on the shoulder axis plane):
+chain. Measured palm positions at the named postures (mm, REP-103 `base_footprint`
+frame: `+X` forward, `+Y` left, `+Z` up, `z = 0` at zero-pose fingertip floor):
 
 | arm | pose | position |
 |---|---|---|
-| right | zero | -226.0, 0.0, -460.4 |
-| right | observe | -288.5, -407.0, 81.9 |
-| right | rest | -226.0, -113.3, -448.2 |
-| left | zero | 226.0, 0.0, -460.4 |
-| left | observe | 288.5, -407.0, 81.9 |
-| left | rest | 226.0, -113.3, -448.2 |
+| right | zero | 0.0, -226.0, 192.0 |
+| right | observe | 407.0, -288.5, 734.3 |
+| right | rest | 113.3, -226.0, 204.2 |
+| left | zero | 0.0, 226.0, 192.0 |
+| left | observe | 407.0, 288.5, 734.3 |
+| left | rest | 113.3, 226.0, 204.2 |
 
 Native limits, in degrees, straight from the export's `<limit>` elements (the loaded
 models enforce them, so IK never returns a posture outside them):
@@ -267,44 +267,40 @@ frame, which is the rigid mount a camera sits on.
 
 ### REP-103 frame conversion
 
-pib's model base frame uses ``+Z`` up, ``-Y`` forward (out of the chest), and
-``+X`` as the robot's own left. REP-103 is that frame rotated by ``-90`` degrees
-about ``Z``; converting **model → REP-103** applies ``+90`` degrees about ``Z``:
-
-``X_rep = -Y_model``, ``Y_rep = +X_model``, ``Z_rep = Z_model``.
-
-The export itself is already REP-103; :data:`pib_sdk.robot_model.BASE_FRAME_ALIGNMENT`
-turns its root frame into the model frame once at load.
+The bundled native export is already REP-103 (`+X` forward, `+Y` the robot's
+left, `+Z` up). :data:`pib_sdk.robot_model.BASE_FRAME_ALIGNMENT` shifts `root`
+up by `BASE_HEIGHT_M` (0.6524 m) so `z = 0` sits on the zero-pose fingertip floor
+(`base_footprint`), matching `@pib/robot-view`.
 
 | API | Signature and behavior |
 |---|---|
-| `to_rep103` | `(value: pin.SE3 \| Sequence[float]) -> pin.SE3 \| np.ndarray`; maps a millimetre position or full pose (translation and rotation) from the model frame to REP-103. A 3-vector must have length three (`ValueError` otherwise). Returns the same kind (`SE3` in, `SE3` out; array in, array out). |
-| `from_rep103` | Inverse map (``-90`` degrees about ``Z``): ``X_model = +Y_rep``, ``Y_model = -X_rep``, ``Z_model = Z_rep``. Same typing and errors as `to_rep103`. |
+| `to_rep103` | `(value: pin.SE3 \| Sequence[float]) -> pin.SE3 \| np.ndarray`; returns a copy in the REP-103 `base_footprint` frame (identity, kept for backwards compatibility). A 3-vector must have length three (`ValueError` otherwise). |
+| `from_rep103` | Identity inverse sibling of `to_rep103`. Same typing and errors as `to_rep103`. |
 
 ### Effective joint rotation axes (zero configuration)
 
 Each URDF revolute joint declares an ``<axis>`` together with an ``origin`` rpy
-pre-rotation. The **effective** rotation axis in the model base frame is the
+pre-rotation. The **effective** rotation axis in the REP-103 base frame is the
 angular part of that joint's column in ``pin.computeJointJacobians`` /
 ``pin.getJointJacobian(..., LOCAL_WORLD_ALIGNED)`` at the neutral configuration
 (not the raw ``axis`` element).
 
 | Chain | Joint | Effective axis in base (unit vector) |
 |---|---|---|
-| left arm | `dof_shoulder_vertical_left` | ``[-1, 0, 0]`` |
-| left arm | `dof_shoulder_horizontal_left` | ``[0, -1, 0]`` |
+| left arm | `dof_shoulder_vertical_left` | ``[0, -1, 0]`` |
+| left arm | `dof_shoulder_horizontal_left` | ``[+1, 0, 0]`` |
 | left arm | `dof_upper_arm_left_rotation` | ``[0, 0, +1]`` |
-| left arm | `dof_elbow_left` | ``[-1, 0, 0]`` |
+| left arm | `dof_elbow_left` | ``[0, -1, 0]`` |
 | left arm | `dof_lower_arm_left_rotation` | ``[0, 0, +1]`` |
-| left arm | `dof_wrist_left` | ``[0, +1, 0]`` |
-| right arm | `dof_shoulder_vertical_right` | ``[-1, 0, 0]`` |
-| right arm | `dof_shoulder_horizontal_right` | ``[0, +1, 0]`` |
+| left arm | `dof_wrist_left` | ``[-1, 0, 0]`` |
+| right arm | `dof_shoulder_vertical_right` | ``[0, -1, 0]`` |
+| right arm | `dof_shoulder_horizontal_right` | ``[-1, 0, 0]`` |
 | right arm | `dof_upper_arm_right_rotation` | ``[0, 0, -1]`` |
-| right arm | `dof_elbow_right` | ``[-1, 0, 0]`` |
+| right arm | `dof_elbow_right` | ``[0, -1, 0]`` |
 | right arm | `dof_lower_arm_right_rotation` | ``[0, 0, -1]`` |
-| right arm | `dof_wrist_right` | ``[0, -1, 0]`` |
+| right arm | `dof_wrist_right` | ``[+1, 0, 0]`` |
 | head | `dof_turn_head_motor` | ``[0, 0, +1]`` |
-| head | `dof_tilt_forward_motor` | ``[-1, 0, 0]`` |
+| head | `dof_tilt_forward_motor` | ``[0, -1, 0]`` |
 
 Read those vectors as **base-frame components at the neutral configuration, not
 as mechanical roles**. Measured gauge-free — angle and perpendicular distance
@@ -411,7 +407,7 @@ shaft and the rigid mount a camera sits on.
 from pib_sdk import ArmKinematics
 
 arm = ArmKinematics("right")
-q_deg = arm.inverse_deg([0, -300, 0])
+q_deg = arm.inverse_deg([250, -220, 450])
 print(arm.motor_names, arm.forward_deg(q_deg).translation)
 ```
 

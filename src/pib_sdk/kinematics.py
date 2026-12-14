@@ -79,8 +79,8 @@ _FULL_POSE_MASK: tuple[int, ...] = (1, 1, 1, 1, 1, 1)
 # orientation dominates the solve.
 _ORIENTATION_WEIGHT: float = 250.0
 
-# Model-frame ``+Y`` points behind the chest (``-Y`` is forward out of the body).
-_BEHIND_BODY_Y_THRESHOLD_MM: float = 600.0
+# REP-103 base_footprint: ``+X`` forward out of the chest, ``-X`` behind the torso.
+_BEHIND_BODY_X_THRESHOLD_MM: float = -600.0
 # Margin on the sampled maximum reach when classifying workspace failures.
 _REACH_MARGIN: float = 0.05
 
@@ -94,7 +94,7 @@ class InverseKinematicsWorkspaceError(InverseKinematicsError):
 
 
 class InverseKinematicsBehindBodyError(InverseKinematicsError):
-    """The target lies behind the torso (+Y in the model base frame)."""
+    """The target lies behind the torso (-X in the REP-103 base frame)."""
 
 
 class InverseKinematicsJointLimitError(InverseKinematicsError):
@@ -147,43 +147,40 @@ def pose_to_xyz_rpy_deg(pose: pin.SE3) -> tuple[np.ndarray, np.ndarray]:
     return xyz, _radians_to_degrees(rpy_rad)
 
 
-# Fixed rotation from pib's model base frame to REP-103 (+90 deg about Z).
-_MODEL_TO_REP103: pin.SE3 = pin.SE3(pin.utils.rotate("z", np.pi / 2.0), np.zeros(3))
-_REP103_TO_MODEL: pin.SE3 = pin.SE3(pin.utils.rotate("z", -np.pi / 2.0), np.zeros(3))
+# The SDK base frame is already REP-103 (+X forward, +Y left, +Z up); kept as identity
+# helpers for backwards compatibility with callers that convert between frames.
+_MODEL_TO_REP103: pin.SE3 = pin.SE3.Identity()
+_REP103_TO_MODEL: pin.SE3 = pin.SE3.Identity()
 
 
 def to_rep103(value: pin.SE3 | Sequence[float]) -> pin.SE3 | np.ndarray:
-    """Convert a position or pose from pib's model frame to REP-103.
+    """Return ``value`` in the REP-103 base frame (now identical to the SDK base frame).
 
-    The model frame uses ``+Z`` up, ``-Y`` forward (out of the chest), and ``+X``
-    as the robot's own left. REP-103 is that frame rotated by ``-90`` degrees
-    about ``Z``, so model → REP-103 applies ``+90`` degrees about ``Z``:
-
-    ``X_rep = -Y_model``, ``Y_rep = +X_model``, ``Z_rep = Z_model``.
+    The bundled native model already uses REP-103 (``+X`` forward, ``+Y`` the
+    robot's left, ``+Z`` up, with ``z = 0`` at the zero-pose fingertip floor).
+    This helper stays available as an identity conversion for existing callers.
 
     Parameters
     ----------
     value:
         Either a 3-vector position in millimetres or a :class:`pinocchio.SE3`
-        pose (translation in mm, rotation in the model base frame). In both
-        cases translation and rotation are converted.
+        pose (translation in mm, rotation in the REP-103 base frame).
 
     Returns
     -------
     np.ndarray or pin.SE3
-        The same kind of value expressed in the REP-103 base frame.
+        A copy of ``value`` in the REP-103 base frame.
 
     Example
     -------
-    The left palm at zero configuration is ``(226.0, 0.0, -460.5)`` mm in the
-    model frame::
+    The left palm at zero configuration is ``(0.0, 226.0, 191.95)`` mm::
 
         >>> import numpy as np
         >>> from pib_sdk.kinematics import pose_from_xyz_rpy, to_rep103
-        >>> model_pose = pose_from_xyz_rpy([226.0, 0.0, -460.5])
+        >>> model_pose = pose_from_xyz_rpy([0.0, 226.0, 191.95])
         >>> rep_pose = to_rep103(model_pose)
-        >>> np.round(rep_pose.translation, 1)
-        array([   0. ,  226. , -460.5])
+        >>> np.round(rep_pose.translation, 2)
+        array([  0.  , 226.  , 191.95])
 
     See :func:`from_rep103` for the inverse map.
     """
@@ -196,13 +193,9 @@ def to_rep103(value: pin.SE3 | Sequence[float]) -> pin.SE3 | np.ndarray:
 
 
 def from_rep103(value: pin.SE3 | Sequence[float]) -> pin.SE3 | np.ndarray:
-    """Convert a position or pose from REP-103 back to pib's model frame.
+    """Return ``value`` in the SDK base frame (identical to REP-103).
 
-    This is the inverse of :func:`to_rep103` (rotation by ``-90`` degrees about
-    ``Z``: ``X_model = +Y_rep``, ``Y_model = -X_rep``, ``Z_model = Z_rep``).
-
-    Parameters and return type match :func:`to_rep103`, but directions are
-    reversed.
+    Kept as the inverse sibling of :func:`to_rep103` for backwards compatibility.
     """
     if isinstance(value, pin.SE3):
         return _REP103_TO_MODEL * value
@@ -337,7 +330,7 @@ class ChainKinematics:
         InverseKinematicsWorkspaceError
             Target farther from the base than the sampled maximum reach.
         InverseKinematicsBehindBodyError
-            Target with model-frame ``+Y`` behind the torso (see module constants).
+            Target with REP-103 ``-X`` behind the torso (see module constants).
         InverseKinematicsJointLimitError
             With ``respect_limits=True``, only out-of-limit solutions converged.
         InverseKinematicsConvergenceError
@@ -610,11 +603,11 @@ class ChainKinematics:
         respect_limits: bool,
         diagnostics: dict[str, float | int | bool],
     ) -> None:
-        y_mm = float(target_xyz[1])
-        if y_mm > _BEHIND_BODY_Y_THRESHOLD_MM:
+        x_mm = float(target_xyz[0])
+        if x_mm < _BEHIND_BODY_X_THRESHOLD_MM:
             raise InverseKinematicsBehindBodyError(
-                f"Target Y={y_mm:.1f} mm is behind the body "
-                f"(model +Y; threshold {_BEHIND_BODY_Y_THRESHOLD_MM:.0f} mm)"
+                f"Target X={x_mm:.1f} mm is behind the body "
+                f"(REP-103 -X; threshold {_BEHIND_BODY_X_THRESHOLD_MM:.0f} mm)"
             )
         reach = self._max_reach_from_base_mm()
         distance = float(np.linalg.norm(target_xyz))
@@ -647,7 +640,7 @@ class ArmKinematics(ChainKinematics):
     >>> import numpy as np
     >>> arm = ArmKinematics("right")
     >>> pose = arm.forward([0, np.deg2rad(45), 0, 0, np.deg2rad(90), 0])
-    >>> joints_rad = arm.inverse(xyz=[0, -300, 0])
+    >>> joints_rad = arm.inverse(xyz=[250, -220, 450])
     """
 
     def __init__(self, side: ArmSide | str = ArmSide.RIGHT):

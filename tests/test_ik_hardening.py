@@ -192,7 +192,7 @@ def test_ik_negative_workspace_raises():
 def test_ik_negative_behind_body_raises():
     arm = ArmKinematics(ArmSide.RIGHT)
     with pytest.raises(InverseKinematicsBehindBodyError, match="behind the body"):
-        arm.inverse_deg(xyz=[0.0, 1500.0, 900.0], restarts=2, max_iterations=50)
+        arm.inverse_deg(xyz=[-900.0, 0.0, 650.0], restarts=2, max_iterations=50)
 
 
 def test_ik_negative_joint_limit_pose_raises():

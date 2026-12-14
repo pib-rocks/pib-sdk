@@ -32,11 +32,10 @@ Loaded models are therefore scaled once from metres to millimetres; angles are
 converted at the API boundary in :mod:`pib_sdk.kinematics`.
 
 The export's root frame is already REP-103 (``+X`` forward, ``+Y`` the robot's
-left, ``+Z`` up). The published base frame of this SDK is that frame turned by
-``-90`` degrees about ``Z`` (``+X`` the robot's left, ``-Y`` forward, ``+Z`` up),
-which is what :func:`pib_sdk.kinematics.to_rep103` maps from; the alignment is
-applied once at load. Its origin is the export's ``root`` link, i.e. the
-shoulder axis plane.
+left, ``+Z`` up). The published base frame of this SDK is that same REP-103
+``base_footprint`` frame: ``+X`` forward, ``+Y`` left, ``+Z`` up, shifted down
+by :data:`BASE_HEIGHT_M` (0.6524 m) so ``z = 0`` sits on the zero-pose
+fingertip floor, matching ``@pib/robot-view``.
 
 Using a different URDF
 ----------------------
@@ -59,16 +58,18 @@ import pinocchio as pin
 # URDFs express lengths in metres; the public API works in millimetres.
 MILLIMETRES_PER_METRE = 1000.0
 
+# Root height above the zero-pose fingertip floor (d55_finger_tip at -0.6524 m
+# in both pib5advanced and pib5edu), matching @pib/robot-view alignModelToBaseFrame.
+BASE_HEIGHT_M = 0.6524
+
 _URDF_PATH_ENVIRONMENT_VARIABLE = "PIB_URDF_PATH"
 
 # pib's native export, bundled with the package.
 DEFAULT_URDF_PATH = Path(__file__).resolve().parent / "data" / "pib_model.urdf"
 
-# Rotation that turns the export's REP-103 root frame (``+X`` forward, ``+Y`` left)
-# into the SDK's published base frame (``+X`` left, ``-Y`` forward). Both are ``+Z``
-# up, so a single yaw is enough. This is the "model frame" that
-# ``kinematics.to_rep103`` converts from.
-BASE_FRAME_ALIGNMENT = pin.SE3(pin.utils.rotate("z", -np.pi / 2.0), np.zeros(3))
+# Aligns the export's REP-103 root frame (at shoulder height) to the REP-103
+# base_footprint ground frame (+X forward, +Y left, +Z up, z = 0 at fingertip floor).
+BASE_FRAME_ALIGNMENT = pin.SE3(np.eye(3), np.array([0.0, 0.0, BASE_HEIGHT_M]))
 
 # Link of the export whose origin is the published base frame origin.
 BASE_FRAME_LINK = "root"

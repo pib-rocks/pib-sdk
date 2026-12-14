@@ -24,7 +24,7 @@ out in the reference.
 ## Run
 
 ```bash
-python examples/kinematics.py --side right --xyz 0 -300 0
+python examples/kinematics.py --side right --xyz 250 -220 450
 python examples/first_steps.py --host pib.local --motor elbow_right --angle 10
 python examples/poses_timed.py --host pib.local --save-name sdk_start sdk_start:1 rest:2
 python examples/vision_depth.py --host pib.local --output-dir captures

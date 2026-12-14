@@ -4,7 +4,7 @@ Quick start
 -----------
     from pib_sdk import fk, ik, Write, right_arm
 
-    q_rad = ik("right", xyz=[-400, 100, 900])   # millimetres -> radians
+    q_rad = ik("right", xyz=[250, -220, 450])   # millimetres -> radians
     pose = fk("right", q_rad)                   # radians -> pose (mm)
     pose = fk_deg("right", [0, 45, 0, 0, 90, 0])  # same, degrees in
 
@@ -62,7 +62,7 @@ from pib_sdk.robot_model import (
 )
 from pib_sdk.speech import Speak
 
-__version__ = "0.9.1"
+__version__ = "0.10.0"
 
 __all__ = [
     # kinematics
