@@ -68,13 +68,13 @@ Kinematics works offline; sending the result needs a live robot.
 from pib_sdk import ArmKinematics, Write, right_arm
 
 arm = ArmKinematics("right")
-target_mm = [-400.0, 100.0, 900.0]
-q_deg = arm.inverse(target_mm)
-reached = arm.forward(q_deg).translation
+target_mm = [0.0, -300.0, 0.0]
+q_deg = arm.inverse_deg(target_mm)
+reached = arm.forward_deg(q_deg).translation
 print(dict(zip(arm.motor_names, q_deg)), reached)
 
 with Write(host="pib.local") as writer:
-    if not writer.move(right_arm, *q_deg):
+    if not writer.move_deg(right_arm, *q_deg):
         raise RuntimeError("move rejected")
 ```
 

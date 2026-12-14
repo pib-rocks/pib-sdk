@@ -1,56 +1,83 @@
-"""Verify the bundled SDK URDF matches the CAD control model kinematics.
+"""Verify the SDK chains against an independent FK walk of the bundled native URDF.
 
-Forward kinematics from ``pib_model.urdf`` must agree with an independent FK walk of
-``pib-3d/urdf/pib.control.urdf`` (plain numpy, no Pinocchio) when chain joint angles
-are mapped through ``joints/mapping.json`` sign conventions.
+Forward kinematics from ``pib_sdk.kinematics`` must agree with a plain-numpy walk of
+the same bundled ``pib_model.urdf`` (the native ``pib_5s`` export): the test parses the
+URDF itself, follows ``root`` -> tip, and compares the tip pose for the native zero,
+the named postures and a sample pose. Nothing outside the package is read, so the check
+runs unchanged wherever the SDK is installed.
 """
 
 from __future__ import annotations
 
-import json
+import pathlib
 import xml.etree.ElementTree as ElementTree
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-from pib_sdk.kinematics import ArmKinematics, fk_deg
-from pib_sdk.robot_model import LEFT_ARM, RIGHT_ARM
+from pib_sdk.kinematics import fk_deg
+from pib_sdk.robot_model import (
+    BASE_FRAME_ALIGNMENT,
+    HEAD,
+    LEFT_ARM,
+    RIGHT_ARM,
+)
 
-CAD_CONTROL_URDF = Path("/home/pib/work/pib-3d/urdf/pib.control.urdf")
-CAD_MAPPING = Path("/home/pib/work/pib-3d/joints/mapping.json")
+BUNDLED_URDF = (
+    pathlib.Path(__file__).resolve().parents[1] / "src" / "pib_sdk" / "data" / "pib_model.urdf"
+)
 
-CAD_TIP_BY_SIDE = {
-    "right": "d01_r_palm_right",
-    "left": "d01_l_palm_left",
+TOLERANCE_MM = 0.5
+
+# Native joint limits in degrees, keyed by URDF joint name (from the export's <limit>).
+NATIVE_LIMITS_DEG = {
+    "dof_shoulder_vertical_left": (0.0, 180.0),
+    "dof_shoulder_horizontal_left": (0.0, 180.0),
+    "dof_upper_arm_left_rotation": (-90.0, 90.0),
+    "dof_elbow_left": (0.0, 135.0),
+    "dof_lower_arm_left_rotation": (-90.0, 90.0),
+    "dof_wrist_left": (-30.0, 30.0),
+    "dof_shoulder_vertical_right": (0.0, 180.0),
+    "dof_shoulder_horizontal_right": (0.0, 180.0),
+    "dof_upper_arm_right_rotation": (-90.0, 90.0),
+    "dof_elbow_right": (0.0, 135.0),
+    "dof_lower_arm_right_rotation": (-90.0, 90.0),
+    "dof_wrist_right": (-30.0, 30.0),
+    "dof_turn_head_motor": (-90.0, 90.0),
+    "dof_tilt_forward_motor": (-45.0, 45.0),
 }
 
-SDK_TO_CAD = {
-    "shoulder_vertical_right": "rotation_inner_shoulder_1",
-    "shoulder_horizontal_right": "rotation_shoulder_left",
-    "upper_arm_right": "central_rotator_rotation",
-    "elbow_right": "rotation_elbow",
-    "forearm_right": "rotate_forearm",
-    "wrist_right": "rotation_wrist_right",
-    "shoulder_vertical_left": "rotation_inner_shoulder",
-    "shoulder_horizontal_left": "rotation_shoulder_left_1",
-    "upper_arm_left": "central_rotator_rotation_1",
-    "elbow_left": "rotation_elbow_1",
-    "forearm_left": "rotate_forearm_1",
-    "wrist_left": "rotation_wrist_left",
-}
+SAMPLE_DEG = (30.0, 45.0, -20.0, 40.0, 15.0, 5.0)
 
 POSES_DEG = {
-    "zero": (0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+    "zero": (0.0,) * 6,
     "observe_right": RIGHT_ARM.named_configurations_deg["observe"],
     "rest_right": RIGHT_ARM.named_configurations_deg["rest"],
     "observe_left": LEFT_ARM.named_configurations_deg["observe"],
     "rest_left": LEFT_ARM.named_configurations_deg["rest"],
-    "sample": (10.0, -20.0, 15.0, -25.0, 30.0, 5.0),
+    "sample_right": SAMPLE_DEG,
+    # Mirroring is not a joint-space negation on this model (both shoulders bend the same
+    # way), so the left sample keeps the same joint values and only its tip differs.
+    "sample_left": SAMPLE_DEG,
 }
 
-BASE_HEIGHT_MM = 773.1  # root height above the foot point, see generate_control_urdf.py
-TOLERANCE_MM = 0.5
+ARM_CASES = [
+    ("right", RIGHT_ARM, "zero"),
+    ("right", RIGHT_ARM, "observe_right"),
+    ("right", RIGHT_ARM, "rest_right"),
+    ("right", RIGHT_ARM, "sample_right"),
+    ("left", LEFT_ARM, "zero"),
+    ("left", LEFT_ARM, "observe_left"),
+    ("left", LEFT_ARM, "rest_left"),
+    ("left", LEFT_ARM, "sample_left"),
+]
+
+HEAD_POSES_DEG = {
+    "zero": (0.0, 0.0),
+    "pan": (45.0, 0.0),
+    "tilt": (0.0, -30.0),
+    "both": (-60.0, 20.0),
+}
 
 
 def _rpy_to_matrix(roll: float, pitch: float, yaw: float) -> np.ndarray:
@@ -83,25 +110,18 @@ def _homogeneous(rotation: np.ndarray, translation: np.ndarray) -> np.ndarray:
     return transform
 
 
-class CadControlReferenceKinematics:
-    """Minimal FK over the CAD control URDF from ``root`` to a tip link."""
+class NativeUrdfKinematics:
+    """Minimal FK over the bundled native export, from ``root`` to a tip link."""
 
-    def __init__(self, urdf_path: Path, mapping_path: Path) -> None:
-        if not urdf_path.is_file():
-            pytest.skip(f"CAD control URDF not available: {urdf_path}")
-        if not mapping_path.is_file():
-            pytest.skip(f"CAD mapping not available: {mapping_path}")
-
-        payload = json.loads(mapping_path.read_text(encoding="utf-8"))
-        self._direction_by_cad = {
-            entry["urdfJoint"]: int(entry["direction"])
-            for entry in payload["joints"]
-            if entry.get("direction") is not None
-        }
-
-        root = ElementTree.parse(urdf_path).getroot()
+    def __init__(self, urdf_path: pathlib.Path) -> None:
         self._joint_by_child: dict[str, dict] = {}
+        self._link_rpy: dict[str, tuple[float, float, float]] = {}
+        root = ElementTree.parse(urdf_path).getroot()
+        self.link_names = [link.get("name") for link in root.findall("link")]
+        self.joint_names = []
+        self.limits_deg: dict[str, tuple[float, float]] = {}
         for joint in root.findall("joint"):
+            self.joint_names.append(joint.get("name"))
             origin = joint.find("origin")
             xyz = [float(v) for v in (origin.get("xyz") or "0 0 0").split()]
             rpy = [float(v) for v in (origin.get("rpy") or "0 0 0").split()]
@@ -111,6 +131,12 @@ class CadControlReferenceKinematics:
                 if axis_element is not None
                 else [0.0, 0.0, 1.0]
             )
+            limit = joint.find("limit")
+            if limit is not None and limit.get("lower") is not None:
+                self.limits_deg[joint.get("name")] = (
+                    float(np.rad2deg(float(limit.get("lower")))),
+                    float(np.rad2deg(float(limit.get("upper")))),
+                )
             self._joint_by_child[joint.find("child").get("link")] = {
                 "name": joint.get("name"),
                 "type": joint.get("type"),
@@ -127,64 +153,102 @@ class CadControlReferenceKinematics:
             link = joint["parent"]
         return list(reversed(chain))
 
-    def tip_translation_mm(
-        self,
-        tip_link: str,
-        sdk_joint_names: tuple[str, ...],
-        q_deg: tuple[float, ...],
-    ) -> np.ndarray:
-        angles_rad = dict(zip(sdk_joint_names, np.deg2rad(q_deg), strict=True))
-        cad_angles: dict[str, float] = {}
-        for sdk_name, angle in angles_rad.items():
-            cad_name = SDK_TO_CAD[sdk_name]
-            cad_angles[cad_name] = self._direction_by_cad[cad_name] * angle
-
+    def tip_pose(self, tip_link: str, joint_names: tuple[str, ...], q_deg) -> np.ndarray:
+        """Homogeneous SDK-base-frame -> tip transform in metres for the given angles."""
+        angles_rad = dict(zip(joint_names, np.deg2rad(q_deg), strict=True))
         transform = np.eye(4)
         for joint in self._chain_to(tip_link):
             transform = transform @ joint["origin"]
             if joint["type"] in ("revolute", "continuous"):
-                angle = cad_angles.get(joint["name"], 0.0)
+                angle = angles_rad.get(joint["name"], 0.0)
                 transform = transform @ _homogeneous(
                     _axis_angle_matrix(joint["axis"], angle), np.zeros(3)
                 )
-        return transform[:3, 3] * 1000.0
+        return BASE_FRAME_ALIGNMENT.homogeneous @ transform
+
+    def tip_translation_mm(self, tip_link: str, joint_names, q_deg) -> np.ndarray:
+        return self.tip_pose(tip_link, joint_names, q_deg)[:3, 3] * 1000.0
 
 
 @pytest.fixture(scope="module")
-def cad_reference() -> CadControlReferenceKinematics:
-    return CadControlReferenceKinematics(CAD_CONTROL_URDF, CAD_MAPPING)
+def native_reference() -> NativeUrdfKinematics:
+    return NativeUrdfKinematics(BUNDLED_URDF)
+
+
+def test_reference_reads_the_native_export(native_reference):
+    """Guard the fixture itself: the bundled model is the 45-link / 44-joint export."""
+    assert len(native_reference.link_names) == 45
+    assert len(native_reference.joint_names) == 44
+    assert all(name.startswith("dof_") for name in native_reference.joint_names)
 
 
 @pytest.mark.parametrize(
-    ("side", "pose_name", "q_deg"),
-    [
-        ("right", "zero", POSES_DEG["zero"]),
-        ("right", "observe", POSES_DEG["observe_right"]),
-        ("right", "rest", POSES_DEG["rest_right"]),
-        ("right", "sample", POSES_DEG["sample"]),
-        ("left", "zero", POSES_DEG["zero"]),
-        ("left", "observe", POSES_DEG["observe_left"]),
-        ("left", "rest", POSES_DEG["rest_left"]),
-        (
-            "left",
-            "sample",
-            tuple(-value for value in POSES_DEG["sample"][:2])
-            + POSES_DEG["sample"][2:],
-        ),
-    ],
+    ("side", "definition", "pose_name"),
+    ARM_CASES,
+    ids=[f"{side}-{pose}" for side, _, pose in ARM_CASES],
 )
-def test_sdk_fk_matches_cad_control_model(
-    side: str, pose_name: str, q_deg: tuple[float, ...], cad_reference
+def test_sdk_fk_matches_native_urdf(
+    side: str, definition, pose_name: str, native_reference
 ) -> None:
-    definition = RIGHT_ARM if side == "right" else LEFT_ARM
-    sdk_mm = fk_deg(side, list(q_deg)).translation
-    cad_mm = cad_reference.tip_translation_mm(
-        CAD_TIP_BY_SIDE[side], definition.urdf_joint_names, q_deg
+    q_deg = POSES_DEG[pose_name]
+    sdk_pose = fk_deg(side, list(q_deg))
+    reference_pose = native_reference.tip_pose(
+        definition.tip_frame, definition.urdf_joint_names, q_deg
     )
-    # The CAD chain is rooted in the body; the published model puts the base at the foot point.
-    cad_mm = cad_mm + np.array([0.0, 0.0, BASE_HEIGHT_MM])
-    delta = float(np.linalg.norm(sdk_mm - cad_mm))
+
+    delta = float(np.linalg.norm(sdk_pose.translation - reference_pose[:3, 3] * 1000.0))
     assert delta < TOLERANCE_MM, (
-        f"{side} {pose_name}: SDK vs CAD FK differ by {delta:.3f} mm "
-        f"(sdk={sdk_mm}, cad={cad_mm})"
+        f"{side} {pose_name}: SDK vs native URDF FK differ by {delta:.3f} mm "
+        f"(sdk={sdk_pose.translation}, reference={reference_pose[:3, 3] * 1000.0})"
     )
+    np.testing.assert_allclose(sdk_pose.rotation, reference_pose[:3, :3], atol=1e-9)
+
+
+@pytest.mark.parametrize("pose_name", sorted(HEAD_POSES_DEG))
+def test_sdk_head_fk_matches_native_urdf(pose_name: str, native_reference) -> None:
+    from pib_sdk.kinematics import camera_pose_deg
+
+    q_deg = HEAD_POSES_DEG[pose_name]
+    sdk_pose = camera_pose_deg(*q_deg)
+    reference_pose = native_reference.tip_pose(
+        HEAD.tip_frame, HEAD.urdf_joint_names, q_deg
+    )
+    np.testing.assert_allclose(
+        sdk_pose.translation, reference_pose[:3, 3] * 1000.0, atol=TOLERANCE_MM
+    )
+    np.testing.assert_allclose(sdk_pose.rotation, reference_pose[:3, :3], atol=1e-9)
+
+
+@pytest.mark.parametrize("definition", [RIGHT_ARM, LEFT_ARM, HEAD], ids=lambda d: d.name)
+def test_named_configurations_are_inside_native_limits(definition) -> None:
+    """Every named posture is a command the native mechanics allow."""
+    limits = NATIVE_LIMITS_DEG
+    for name, q_deg in definition.named_configurations_deg.items():
+        for joint_name, angle in zip(definition.urdf_joint_names, q_deg, strict=True):
+            low, high = limits[joint_name]
+            assert low <= angle <= high, (
+                f"{definition.name}:{name} puts {joint_name} at {angle} deg, "
+                f"outside the native range [{low}, {high}]"
+            )
+
+
+@pytest.mark.parametrize("definition", [RIGHT_ARM, LEFT_ARM, HEAD], ids=lambda d: d.name)
+def test_chain_limits_match_the_native_urdf(definition, native_reference) -> None:
+    from pib_sdk.robot_model import get_chain_model
+
+    lower_deg, upper_deg = get_chain_model(definition).joint_limits_deg
+    for joint_name, low, high in zip(
+        definition.urdf_joint_names, lower_deg, upper_deg, strict=True
+    ):
+        expected = native_reference.limits_deg[joint_name]
+        assert (low, high) == pytest.approx(expected, abs=0.01)
+
+
+@pytest.mark.parametrize("definition", [RIGHT_ARM, LEFT_ARM, HEAD], ids=lambda d: d.name)
+def test_chain_joint_order_follows_the_native_tree(definition, native_reference) -> None:
+    """Chain order must be the URDF's own root-to-tip order, not a rewritten one."""
+    walk = [
+        joint["name"] for joint in native_reference._chain_to(definition.tip_frame)
+        if joint["type"] != "fixed"
+    ]
+    assert tuple(walk) == definition.urdf_joint_names

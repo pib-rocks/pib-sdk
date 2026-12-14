@@ -112,7 +112,9 @@ with Write(host="pib.local") as writer:
 
 `move(*args: str | token | int | float) -> bool`
 
-Angles are degrees in the inclusive range `[-90, 90]`. Uniform mode
+Angles are degrees; each joint is validated against its own mechanical range
+from `pib_sdk.joint_limits`, so a shoulder may travel up to 180 degrees while a
+wrist stops at ±30. Uniform mode
 (`move(right_arm, -20)`) applies the trailing angle to every selector.
 Vector mode (`move(right_arm, a, b, c, d, e, f)`) consumes one angle per
 expanded motor; literal names may be interleaved with values. A lone hand
@@ -160,7 +162,7 @@ trajectory start. Returns the parsed service response; see
 waypoints: list[tuple[list[float], float]]) -> ApplyJointTrajectoryResult`
 
 Same as `send_timed_trajectory_rad`, but each waypoint position list is in
-degrees (the same `[-90, 90]` range as `move`).
+degrees (converted with `numpy.deg2rad` before sending).
 
 #### `Write.send_timed_trajectory`
 
@@ -219,29 +221,40 @@ All angles are degrees, translations are millimetres in pib's base frame, and
 poses are real `pinocchio.SE3` objects. RPY means `[roll, pitch, yaw]` in
 degrees with `Rz(yaw) @ Ry(pitch) @ Rx(roll)`.
 
-**CAD geometry (since 0.8.0).** The bundled URDF now carries the CAD control
-model instead of idealized link lengths. Hand positions from
-`get_hand_position_xyz` and all forward/inverse kinematics results are about
-**0.3 m lower in Z** than in 0.7.x for the same joint commands — a correction
-to match the physical robot, not a solver regression. The base frame is
-unchanged (foot point, Z up, REP-103). Measured palm positions in the published
-frame (mm):
+**Native model.** The bundled URDF is the native `pib_5s` export: 45 links,
+44 revolute joints, every joint named `dof_*`. Its zero pose is the robot's native
+zero — arms down along the body, elbows straight, palms inward, fingers open — and
+the SDK's chains (both arms, the head) run on it directly. Only the 26 driven joints
+are named by the API; the 18 finger followers stay in the model but outside every
+chain. Measured palm positions at the named postures (mm, published base frame;
+the origin is the export's `root` link on the shoulder axis plane):
 
-| arm | pose | 0.7.4 | 0.8.0 |
+| arm | pose | position |
+|---|---|---|
+| right | zero | -226.0, 0.0, -460.4 |
+| right | observe | -288.5, -407.0, 81.9 |
+| right | rest | -226.0, -113.3, -448.2 |
+| left | zero | 226.0, 0.0, -460.4 |
+| left | observe | 288.5, -407.0, 81.9 |
+| left | rest | 226.0, -113.3, -448.2 |
+
+Native limits, in degrees, straight from the export's `<limit>` elements (the loaded
+models enforce them, so IK never returns a posture outside them):
+
+| Chain | Joint | `dof_*` URDF joint | Limits |
 |---|---|---|---|
-| right | zero | -616.4, 27.7, 1030.6 | -609.1, 106.2, 731.7 |
-| right | observe | -81.2, 357.9, 822.1 | -150.3, 370.4, 537.5 |
-| left | zero | 626.2, 27.5, 994.5 | 509.2, 105.8, 711.8 |
-| right | travel zero→observe | 662.6 | 563.9 |
-| left | travel zero→observe | 650.2 | 562.1 |
+| both arms | shoulder vertical | `dof_shoulder_vertical_<side>` | 0 … 180 |
+| both arms | shoulder horizontal | `dof_shoulder_horizontal_<side>` | 0 … 180 |
+| both arms | upper-arm roll | `dof_upper_arm_<side>_rotation` | -90 … 90 |
+| both arms | elbow | `dof_elbow_<side>` | 0 … 135 |
+| both arms | forearm roll | `dof_lower_arm_<side>_rotation` | -90 … 90 |
+| both arms | wrist | `dof_wrist_<side>` | -30 … 30 |
+| head | pan | `dof_turn_head_motor` | -90 … 90 |
+| head | tilt | `dof_tilt_forward_motor` | -45 … 45 |
 
-**Left shoulder axes (since 0.9.0).** The two left shoulder joints had their sign inverted:
-the same joint vector turned the left arm against the right one, so a pose that should have
-mirrored the right arm landed on the other side of the body. Fixed by regenerating from the
-corrected `joints/mapping.json` (pib-3d v0.5.0). For the same joint input the left hand now
-sits up to **0.8 m away** from where 0.8.0 put it (mean 0.41 m over 200 sampled poses, zero at
-the zero pose) — those 0.8.0 poses were wrong, not merely different. Right arm and base frame
-are unchanged; the bundled URDF is again identical to the CAD control model, joint for joint.
+The head chain ends at `a81_motor_shaft` (the tilt motor's output shaft). The native
+export has no camera link, so `camera_pose` and `HeadKinematics` report that shaft
+frame, which is the rigid mount a camera sits on.
 
 ### Pose conversion
 
@@ -260,6 +273,9 @@ about ``Z``; converting **model → REP-103** applies ``+90`` degrees about ``Z`
 
 ``X_rep = -Y_model``, ``Y_rep = +X_model``, ``Z_rep = Z_model``.
 
+The export itself is already REP-103; :data:`pib_sdk.robot_model.BASE_FRAME_ALIGNMENT`
+turns its root frame into the model frame once at load.
+
 | API | Signature and behavior |
 |---|---|
 | `to_rep103` | `(value: pin.SE3 \| Sequence[float]) -> pin.SE3 \| np.ndarray`; maps a millimetre position or full pose (translation and rotation) from the model frame to REP-103. A 3-vector must have length three (`ValueError` otherwise). Returns the same kind (`SE3` in, `SE3` out; array in, array out). |
@@ -267,65 +283,44 @@ about ``Z``; converting **model → REP-103** applies ``+90`` degrees about ``Z`
 
 ### Effective joint rotation axes (zero configuration)
 
-Each URDF revolute joint declares ``<axis xyz="0 0 1"/>`` together with an
-``origin`` rpy pre-rotation. The **effective** rotation axis in the model base
-frame is the angular part of that joint's column in
-``pin.computeJointJacobians`` / ``pin.getJointJacobian(..., LOCAL_WORLD_ALIGNED)``
-at the neutral configuration (not the raw ``axis`` element).
+Each URDF revolute joint declares an ``<axis>`` together with an ``origin`` rpy
+pre-rotation. The **effective** rotation axis in the model base frame is the
+angular part of that joint's column in ``pin.computeJointJacobians`` /
+``pin.getJointJacobian(..., LOCAL_WORLD_ALIGNED)`` at the neutral configuration
+(not the raw ``axis`` element).
 
 | Chain | Joint | Effective axis in base (unit vector) |
 |---|---|---|
-| left arm | `shoulder_vertical_left` | ``[+1, 0, 0]`` |
-| left arm | `shoulder_horizontal_left` | ``[0, 0, +1]`` |
-| left arm | `upper_arm_left` | ``[-1, 0, 0]`` |
-| left arm | `elbow_left` | ``[0, -1, 0]`` |
-| left arm | `forearm_left` | ``[+0.811, +0.095, +0.577]`` (corrected; see PR-2055) |
-| left arm | `wrist_left` | ``[+√2/2, 0, -√2/2]`` |
-| right arm | `shoulder_vertical_right` | ``[-1, 0, 0]`` |
-| right arm | `shoulder_horizontal_right` | ``[0, 0, +1]`` |
-| right arm | `upper_arm_right` | ``[+1, 0, 0]`` |
-| right arm | `elbow_right` | ``[0, +1, 0]`` |
-| right arm | `forearm_right` | ``[-0.582, +0.095, +0.807]`` (corrected; see PR-2055) |
-| right arm | `wrist_right` | ``[+√2/2, 0, +√2/2]`` |
-| head | `head_horizontal` | ``[0, 0, -1]`` |
-| head | `head_vertical` | ``[-1, +0.0029, 0]`` (tilt link rpy) |
+| left arm | `dof_shoulder_vertical_left` | ``[-1, 0, 0]`` |
+| left arm | `dof_shoulder_horizontal_left` | ``[0, -1, 0]`` |
+| left arm | `dof_upper_arm_left_rotation` | ``[0, 0, +1]`` |
+| left arm | `dof_elbow_left` | ``[-1, 0, 0]`` |
+| left arm | `dof_lower_arm_left_rotation` | ``[0, 0, +1]`` |
+| left arm | `dof_wrist_left` | ``[0, +1, 0]`` |
+| right arm | `dof_shoulder_vertical_right` | ``[-1, 0, 0]`` |
+| right arm | `dof_shoulder_horizontal_right` | ``[0, +1, 0]`` |
+| right arm | `dof_upper_arm_right_rotation` | ``[0, 0, -1]`` |
+| right arm | `dof_elbow_right` | ``[-1, 0, 0]`` |
+| right arm | `dof_lower_arm_right_rotation` | ``[0, 0, -1]`` |
+| right arm | `dof_wrist_right` | ``[0, -1, 0]`` |
+| head | `dof_turn_head_motor` | ``[0, 0, +1]`` |
+| head | `dof_tilt_forward_motor` | ``[-1, 0, 0]`` |
 
 Read those vectors as **base-frame components at the neutral configuration, not
-as mechanical roles**. At the neutral configuration the whole arm is rotated, so
-a joint that mechanically rolls about the forearm's long axis still has diagonal
-components here. What each joint does relative to its own limb is measured as
-the angle between its axis and the next link's segment:
-
-| Joint | Angle axis/segment (raw URDF on disk) | Offset axis <-> segment | Mechanical role |
-|---|---|---|---|
-| `forearm_left` | 11.0° | 30.0 mm on a 157.3 mm segment | roll about the forearm's long axis |
-| `forearm_right` | 10.7° | 29.2 mm on a 157.1 mm segment | roll (mirrored) |
-| `wrist_left` | 80.5° | -- | bend, perpendicular to the forearm |
-
-**Withdrawn reading, and what the export actually contains.** An earlier version of
-this section claimed the roll axis was tilted ~11 deg from the forearm, because it
-compared the axis against the line between two joint **origins**. A revolute joint's
-origin may sit anywhere along its axis, so that line is gauge dependent and the claim did
-not hold. Measured gauge-free - angle and perpendicular distance between each pair of
-consecutive joint axes - the bundled URDF is clean and symmetric:
+as mechanical roles**. Measured gauge-free — angle and perpendicular distance
+between each pair of consecutive joint axes — the export is clean and symmetric:
 
 | Axis pair | Angle | Distance (left / right) |
 |---|---|---|
-| `shoulder_vertical` -> `shoulder_horizontal` | 90.00 deg | 0.00 / 0.00 mm |
-| `shoulder_horizontal` -> `upper_arm` | 90.00 deg | 0.00 / 0.00 mm |
-| `upper_arm` -> `elbow` | 90.00 deg | 21.00 / 21.00 mm |
-| `elbow` -> `forearm` | 90.00 deg | 21.00 / 21.00 mm |
-| `forearm` -> `wrist` | 90.00 deg | 15.00 / 15.00 mm |
+| shoulder vertical -> shoulder horizontal | 90.00 deg | 0.00 / 0.00 mm |
+| shoulder horizontal -> upper arm | 90.00 deg | 0.00 / 0.00 mm |
+| upper arm -> elbow | 90.00 deg | 21.00 / 21.00 mm |
+| elbow -> forearm | 90.00 deg | 21.00 / 21.00 mm |
+| forearm -> wrist | 90.00 deg | 0.00 / 0.00 mm |
 
-Two consequences worth keeping in mind. First, the arms are **exactly** mirror symmetric -
-every difference between left and right is 0.00 deg and 0.00 mm - so no per-side
-correction belongs in the load path. A load-time "axis correction" was briefly shipped
-for PR-2055 and did break that symmetry (it left the elbow-to-forearm axis distance at
-6.24 mm on one side and 34.65 mm on the other); it has been reverted. Second, the roll
-axis and the wrist axis are 15 mm apart as lines, so a 30 deg roll still displaces the
-wrist by about 7.8 mm in the model. Whether that is a real eccentricity of the mechanism
-is not settled: the operator sees the hand turn in place, which argues against it, and
-PR-2057 defines a hand frame that can be measured against.
+Every difference between the left and the right arm is 0.00 deg and 0.00 mm, so no
+per-side axis correction belongs in the load path: the only load-time transform is
+the base-frame alignment above, which is applied to the root placements only.
 
 ### IK failure types
 
@@ -345,9 +340,11 @@ Successful calls set `ChainKinematics.last_inverse_stats` to
 
 Measured position-only sweep (300 interior FK seeds per arm, `tolerance=1e-4`,
 `restarts=50`, seed 42, pinocchio 4.1 on the bundled URDF): both arms reached
-100% success; worst tip error 0.095–0.100 mm; median solve 1.5–2.6 ms, p95
-8.1–9.1 ms (median iterations 8–14, p95 19–21). Joint-space error vs the seed
-is not unique and is not gated.
+100% success; worst tip error 0.098 mm; median solve 9–10 ms, p95 21–24 ms
+(median iterations 9, p95 22). Joint-space error vs the seed is not unique and
+is not gated. Drawing seeds over the **full** limit range is harder: 1 of 300
+targets per arm converged only outside the limits and raised
+`InverseKinematicsJointLimitError`.
 
 ### `ChainKinematics`
 
@@ -388,17 +385,12 @@ propagate for invalid numeric values.
 
 `ArmKinematics(side: ArmSide | str = ArmSide.RIGHT)` selects a cached arm
 model. Invalid strings raise `ValueError`. `HeadKinematics()` selects the
-two-joint camera chain; its
+two-joint head chain; its
 `camera_pose(pan_rad: float = 0, tilt_rad: float = 0) -> pin.SE3` is forward
 kinematics for `turn_head_motor` then `tilt_forward_motor`; `camera_pose_deg`
-is the degree twin.
-
-The bundled URDF export places the camera optical axis toward the body; when
-the model is loaded, `robot_model` applies a one-time
-`CAMERA_FRAME_CORRECTION` (180° rotation about the camera link +Y axis) to
-`urdf_camera_link`. `camera_pose` and `HeadKinematics.camera_pose` therefore
-return poses in that **corrected** camera frame (optical +Z outward on the
-``-Y`` front). Remove this layer when PR-2045 lands.
+is the degree twin. The native export carries no camera link, so both report
+the tip frame of the head chain, `a81_motor_shaft` — the tilt motor's output
+shaft and the rigid mount a camera sits on.
 
 ### Convenience functions and compatibility classes
 
@@ -408,7 +400,7 @@ return poses in that **corrected** camera frame (optical +Z outward on the
 | `fk_deg` | Same with joint angles in degrees. |
 | `ik` | `(side, *, xyz, rpy_rad=None, **solver_options) -> np.ndarray`; forwards options and errors to `ChainKinematics.inverse`. |
 | `ik_deg` | Same with `rpy_deg`; returns degrees. |
-| `camera_pose` | `(pan_rad=0.0, tilt_rad=0.0) -> pin.SE3`; one-call head FK in the corrected camera frame (see above). |
+| `camera_pose` | `(pan_rad=0.0, tilt_rad=0.0) -> pin.SE3`; one-call head FK in the head-shaft frame (see above). |
 | `camera_pose_deg` | Same with pan/tilt in degrees. |
 | `get_hand_position_xyz_deg` | Same, taking and returning degrees. |
 | `get_hand_position_xyz` | `(side, *, telemetry_host="localhost", telemetry_port=9090, telemetry=None) -> tuple[float, float, float]` with radians; reads the six published joint angles from `/joint_states` (via the telemetry `get_positions_deg` wrapper) and returns hand-tip XYZ in mm. It owns a temporary `Telemetry` only when none is supplied. Raises `KeyError` for missing readings plus connection/timeout/model errors. |
@@ -419,16 +411,17 @@ return poses in that **corrected** camera frame (optical +Z outward on the
 from pib_sdk import ArmKinematics
 
 arm = ArmKinematics("right")
-q_deg = arm.inverse([-400, 100, 900])
-print(arm.motor_names, arm.forward(q_deg).translation)
+q_deg = arm.inverse_deg([0, -300, 0])
+print(arm.motor_names, arm.forward_deg(q_deg).translation)
 ```
 
 ---
 
 ## `pib_sdk.robot_model`
 
-This module loads the bundled V3 URDF through Pinocchio, locks unrelated
-joints, and scales fixed translations from metres to millimetres.
+This module loads the bundled native `pib_5s` URDF through Pinocchio, aligns the
+export's root frame to the published base frame, locks unrelated joints, and
+scales fixed translations from metres to millimetres.
 
 `ArmSide` is a string enum with `RIGHT = "right"` and `LEFT = "left"`.
 `coerce_arm_side(side: ArmSide | str) -> ArmSide` accepts case-insensitive

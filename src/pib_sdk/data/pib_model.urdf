@@ -1,128 +1,3819 @@
-<?xml version="1.0"?>
-<robot name="pib">
-<link name="base_link"></link>
-<link name="urdf_body"></link>
-<joint name="base_link_to_base" type="fixed">
-<origin xyz="0 0 0.7731" rpy="0 0 0"/>
-<parent link="base_link"/>
-<child link="urdf_body"/>
-</joint>
-<link name="urdf_head_base"></link>
-<link name="urdf_head"></link>
-<link name="urdf_camera_link"></link>
-<joint name="head_horizontal" type="revolute">
-<origin xyz="-0.074 0.106 -0.1421" rpy="6.12323e-17 6.12323e-17 1.09362e-16"/>
-<parent link="urdf_body"/>
-<child link="urdf_head_base"/>
-<axis xyz="0 0 -1.0"/>
-<limit effort="1" velocity="20" lower="-1.5708" upper="1.5708"/>
-</joint>
-<joint name="head_vertical" type="revolute">
-<origin xyz="-0.0415 -0.048 0.026" rpy="-2.25926e-15 5.61727e-19 -1.21612e-16"/>
-<parent link="urdf_head_base"/>
-<child link="urdf_head"/>
-<axis xyz="-1.0 0 0"/>
-<limit effort="1" velocity="20" lower="-0.785398" upper="0.785398"/>
-</joint>
-<joint name="camera" type="fixed">
-<origin xyz="-0.04740000000000000463 0.0012679757240900979554 -0.04199999999999999567" rpy="2.4502643717466608141e-31 1.570796326794896558 0"/>
-<parent link="urdf_head"/>
-<child link="urdf_camera_link"/>
-</joint>
-<link name="urdf_left_shoulder_vertical"></link>
-<link name="urdf_left_shoulder_horizontal"></link>
-<link name="urdf_left_upper_arm"></link>
-<link name="urdf_left_elbow"></link>
-<link name="urdf_left_forearm"></link>
-<link name="urdf_palm_left"></link>
-<joint name="shoulder_vertical_left" type="revolute">
-<origin xyz="0.087 0.106 -0.2836" rpy="3.14159 7.65526678e-19 5.6405998e-17"/>
-<parent link="urdf_body"/>
-<child link="urdf_left_shoulder_vertical"/>
-<axis xyz="-1.0 0 0"/>
-<limit effort="1" velocity="20" lower="-3.1415926535897931" upper="3.1415926535897931"/>
-</joint>
-<joint name="shoulder_horizontal_left" type="revolute">
-<origin xyz="0.0649 1.36643228e-07 -0.0372" rpy="1.57079633 3.6732051e-06 -1.5708"/>
-<parent link="urdf_left_shoulder_vertical"/>
-<child link="urdf_left_shoulder_horizontal"/>
-<axis xyz="0 1.0 0"/>
-<limit effort="1" velocity="20" lower="-1.5708" upper="1.5708"/>
-</joint>
-<joint name="upper_arm_left" type="revolute">
-<origin xyz="-0.0002 0.0371999932 -0.125" rpy="1.5708 -8.92342092e-14 1.69880334e-14"/>
-<parent link="urdf_left_shoulder_horizontal"/>
-<child link="urdf_left_upper_arm"/>
-<axis xyz="0 1.0 0"/>
-<limit effort="1" velocity="20" lower="-1.5708" upper="1.5708"/>
-</joint>
-<joint name="elbow_left" type="revolute">
-<origin xyz="-0.033 -0.0979999229 0.0210002949" rpy="-2.74889 -1.12326721e-17 7.0419652e-12"/>
-<parent link="urdf_left_upper_arm"/>
-<child link="urdf_left_elbow"/>
-<axis xyz="-1.0 0 0"/>
-<limit effort="1" velocity="20" lower="-1.1781" upper="1.1781"/>
-</joint>
-<joint name="forearm_left" type="revolute">
-<origin xyz="0.033 0.021 -0.067" rpy="1.5708 1.70445e-15 -6.346595e-15"/>
-<parent link="urdf_left_elbow"/>
-<child link="urdf_left_forearm"/>
-<axis xyz="0 1.0 0"/>
-<limit effort="1" velocity="20" lower="-1.5708" upper="1.5708"/>
-</joint>
-<joint name="wrist_left" type="revolute">
-<origin xyz="-9.55033327e-08 -0.1704 -0.026" rpy="-1.57079265 1.57079265 -3.14159265"/>
-<parent link="urdf_left_forearm"/>
-<child link="urdf_palm_left"/>
-<axis xyz="1.0 0 0"/>
-<limit effort="1" velocity="20" lower="-3.1415926535897931" upper="3.1415926535897931"/>
-</joint>
-<link name="urdf_right_shoulder_vertical"></link>
-<link name="urdf_right_shoulder_horizontal"></link>
-<link name="urdf_right_upper_arm"></link>
-<link name="urdf_right_elbow"></link>
-<link name="urdf_right_forearm"></link>
-<link name="urdf_palm_right"></link>
-<joint name="shoulder_vertical_right" type="revolute">
-<origin xyz="-0.235 0.106000177 -0.2836" rpy="3.14159 8.60300059e-17 3.14159"/>
-<parent link="urdf_body"/>
-<child link="urdf_right_shoulder_vertical"/>
-<axis xyz="1.0 0 0"/>
-<limit effort="1" velocity="20" lower="-3.1415926535897931" upper="3.1415926535897931"/>
-</joint>
-<joint name="shoulder_horizontal_right" type="revolute">
-<origin xyz="0.0649 1.3664323e-07 -0.0372" rpy="1.57079633 3.6732051e-06 -1.5708"/>
-<parent link="urdf_right_shoulder_vertical"/>
-<child link="urdf_right_shoulder_horizontal"/>
-<axis xyz="0 -1.0 0"/>
-<limit effort="1" velocity="20" lower="-1.5708" upper="1.5708"/>
-</joint>
-<joint name="upper_arm_right" type="revolute">
-<origin xyz="-0.0002 0.0371999932 -0.125" rpy="1.5708 -1.00704409e-16 -1.6081237e-16"/>
-<parent link="urdf_right_shoulder_horizontal"/>
-<child link="urdf_right_upper_arm"/>
-<axis xyz="0 1.0 0"/>
-<limit effort="1" velocity="20" lower="-1.5708" upper="1.5708"/>
-</joint>
-<joint name="elbow_right" type="revolute">
-<origin xyz="0.033 -0.0979999229 0.0210002737" rpy="-2.7489 -1.45535004e-15 2.33552911e-15"/>
-<parent link="urdf_right_upper_arm"/>
-<child link="urdf_right_elbow"/>
-<axis xyz="-1.0 0 0"/>
-<limit effort="1" velocity="20" lower="-1.1781" upper="1.1781"/>
-</joint>
-<joint name="forearm_right" type="revolute">
-<origin xyz="-0.033 0.021 -0.067" rpy="1.5708 2.231366e-16 2.257363e-15"/>
-<parent link="urdf_right_elbow"/>
-<child link="urdf_right_forearm"/>
-<axis xyz="0 1.0 0"/>
-<limit effort="1" velocity="20" lower="-1.5708" upper="1.5708"/>
-</joint>
-<joint name="wrist_right" type="revolute">
-<origin xyz="-9.55033323e-08 -0.1704 0.026" rpy="-1.57079265 -1.57079265 -3.14159265"/>
-<parent link="urdf_right_forearm"/>
-<child link="urdf_palm_right"/>
-<axis xyz="1.0 0 0"/>
-<limit effort="1" velocity="20" lower="-3.1415926535897931" upper="3.1415926535897931"/>
-</joint>
+<!--URDF generated by ONSHAPE BY PTC INC, 1.225-->
+<robot name="pib_5s">
+    <link name="a71s_inner_part_s">
+        <inertial>
+            <mass value="0.26041" />
+            <origin xyz="-0.00262841 -0.00794712 0.0194255" rpy="0 -0 0" />
+            <inertia ixx="0.000302352" ixy="-4.07288e-06" ixz="2.61927e-06" iyy="0.000198809" iyz="1.08534e-05" izz="0.000370392" />
+        </inertial>
+        <visual>
+            <origin xyz="0 0 -0.086" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/A71s_Inner_part_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="1.2607e-32 -2.14313e-19 -0.086" rpy="-7.39557e-32 -9.86076e-32 -2.46519e-32" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/A72s_Top_part_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="1.2607e-32 -2.14313e-19 -0.086" rpy="-4.93038e-32 -1.2326e-31 -2.46519e-32" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/A73_Cover_neck.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0 0 -0.086" rpy="-4.93038e-32 -1.2326e-31 -2.46519e-32" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/A78s_Nodding_motor_wedge_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="a81_motor_shaft">
+        <inertial>
+            <mass value="0.752203" />
+            <origin xyz="0.041745 -0.00382646 0.0725598" rpy="0 -0 0" />
+            <inertia ixx="0.00346506" ixy="1.35412e-05" ixz="5.64153e-07" iyy="0.00705584" iyz="-0.000519943" izz="0.00585705" />
+        </inertial>
+        <visual>
+            <origin xyz="0.0415 0.048 -0.112" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/A81_Motor_shaft.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0415 0.048 -0.112" rpy="1.249e-16 1.75162e-18 2.20364e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/A83_Motor_Adapter_Neck.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0415 0.048 -0.112" rpy="-1.97215e-31 2.46519e-32 -5.47382e-47" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/A82_Neck_axis.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0415 -0.0254 0.0265983" rpy="-2.46519e-32 7.14905e-31 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/A01_Face.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0415038 -0.0254 0.0266226" rpy="-2.46519e-32 1.65168e-30 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/A04_L_Head_side_left.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0414962 -0.0254 0.0266226" rpy="-2.46519e-32 1.65168e-30 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/A04_R_Head_side_right.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0415 -0.0254 0.0265983" rpy="-2.46519e-32 1.01073e-30 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/A02_Face_neck_clamp.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0415 0.00267461 0.0226527" rpy="-0.279253 -4.12149e-16 4.95429e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/A05_Mic_array_mounting_insert.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0415 0.00267461 0.0226527" rpy="-0.279253 -4.85006e-16 4.95428e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/A06_Mic_array_knob.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0415 -0.0254 0.0265983" rpy="1.94289e-16 -9.75957e-16 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/A03_Face_Plate.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="c09s_central_rotator_connector_s">
+        <inertial>
+            <mass value="0.368283" />
+            <origin xyz="-0.000437773 -0.00225164 -0.0479929" rpy="0 -0 0" />
+            <inertia ixx="0.00107583" ixy="-1.49955e-06" ixz="-6.37287e-06" iyy="0.00102096" iyz="-2.04439e-07" izz="0.000364433" />
+        </inertial>
+        <visual>
+            <origin xyz="-0.065 -3.95208e-17 0.126" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C09s_Central_rotator_connector_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.065 -1.08347e-16 0.126" rpy="-2.498e-16 1.13798e-15 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C15s_Central_rotator_motor_connector_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-8.10463e-17 -6.78315e-17 -0.015" rpy="1.5708 -3.66374e-15 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C19Ls_Forearm_distal_top_left_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-1.36557e-16 -6.78315e-17 -0.015" rpy="1.5708 -3.77476e-15 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C18L_Forearm_distal_lock_left.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="1.70033e-15 -0.0075 -0.1694" rpy="1.5708 -4.40759e-14 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D31_Hand_wrist_connector.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-7.06384e-16 0.0075 -0.1694" rpy="1.5708 -3.88578e-15 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D31_Hand_wrist_connector.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="c09s_central_rotator_connector_s_1">
+        <inertial>
+            <mass value="0.368294" />
+            <origin xyz="0.000438233 -0.00225105 -0.0479927" rpy="0 -0 0" />
+            <inertia ixx="0.00107582" ixy="1.49899e-06" ixz="6.37447e-06" iyy="0.00102096" iyz="-2.1051e-07" izz="0.000364441" />
+        </inertial>
+        <visual>
+            <origin xyz="-0.065 -3.95208e-17 0.126" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C09s_Central_rotator_connector_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.065 1.59726e-17 0.126" rpy="8.34287e-17 1.80724e-16 -3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C15s_Central_rotator_motor_connector_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="8.59729e-16 -0.2 -0.015" rpy="1.5708 -6.21725e-15 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C19Rs_Forearm_distal_top_right_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="9.98507e-16 -0.2 -0.015" rpy="1.5708 -6.43929e-15 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C18R_Forearm_distal_lock_right.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-1.07505e-14 -0.0075 -0.1694" rpy="1.5708 -6.10623e-15 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D31_Hand_wrist_connector.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-1.04542e-14 0.0075 -0.1694" rpy="1.5708 -9.76996e-15 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D31_Hand_wrist_connector.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="c10s_upper_central_rotator_connector_s">
+        <inertial>
+            <mass value="0.522254" />
+            <origin xyz="-0.00620748 -0.000699581 -0.0534294" rpy="0 -0 0" />
+            <inertia ixx="0.00143877" ixy="-5.42971e-06" ixz="-0.000126241" iyy="0.0011623" iyz="-1.5891e-05" izz="0.00103108" />
+        </inertial>
+        <visual>
+            <origin xyz="-0.065 1.81775e-09 0.12615" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C10s_Upper_central_rotator_connector_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.065 1.81775e-09 0.12615" rpy="2.97874e-27 2.23232e-55 -1.49884e-28" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C77s_Central_rotator_motor_connector_shoulder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-7.32791e-19 -5.55112e-17 -0.0968501" rpy="6.2685e-26 6.26536e-26 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C39_Elbow_upper_shell.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="6.2061e-18 -5.55112e-17 -0.0968501" rpy="3.14159 -6.26552e-26 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C31s_Elbow_shaft_motor_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.042 -1.27287e-16 -0.0968501" rpy="-6.26686e-26 -6.26564e-26 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C32s_Elbow_axis_cable_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-7.32791e-19 -1.17961e-16 -0.0968501" rpy="6.26534e-26 6.2656e-26 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C35L_Elbow_clamp_left.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-7.32791e-19 -7.63278e-17 -0.0968501" rpy="6.26675e-26 6.26528e-26 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C35R_Elbow_clamp_right.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-7.32791e-19 4.66767e-27 -0.0968501" rpy="6.26859e-26 6.26532e-26 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C40_Elbow_upper_shell_lock.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.021 -0.0522 -0.10885" rpy="7.11237e-16 6.00214e-16 -3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C74_Wire_holder.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.021 -0.0542 -0.0848501" rpy="3.14159 -6.55725e-16 1.82e-32" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C73_Wire_holder_pin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="c10s_upper_central_rotator_connector_s_1">
+        <inertial>
+            <mass value="0.522254" />
+            <origin xyz="-0.00620749 0.000692313 -0.0534311" rpy="0 -0 0" />
+            <inertia ixx="0.00143859" ixy="5.38883e-06" ixz="-0.000126255" iyy="0.00116238" iyz="1.56681e-05" izz="0.00103082" />
+        </inertial>
+        <visual>
+            <origin xyz="-0.065 1.81775e-09 0.12615" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C10s_Upper_central_rotator_connector_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.065 1.81775e-09 0.12615" rpy="6.97205e-28 1.25725e-30 -1.57772e-30" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C77s_Central_rotator_motor_connector_shoulder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="9.2685e-18 -1.54085e-16 -0.0968501" rpy="-2.26798e-30 -1.32314e-15 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C39_Elbow_upper_shell.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="2.31463e-17 -2.5123e-16 -0.0968501" rpy="-2.46519e-30 -1.45995e-15 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C32s_Elbow_axis_cable_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="8.90658e-17 -1.40207e-16 -0.0968501" rpy="-3.9443e-31 -9.7527e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C35L_Elbow_clamp_left.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-1.13984e-18 -1.47146e-16 -0.0968501" rpy="-2.46519e-30 -1.45995e-15 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C31s_Elbow_shaft_motor_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="2.31463e-17 -2.5123e-16 -0.0968501" rpy="-2.46519e-30 -1.45995e-15 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C35R_Elbow_clamp_right.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="9.2685e-18 -1.54085e-16 -0.0968501" rpy="-2.07076e-30 -1.32314e-15 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C40_Elbow_upper_shell_lock.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.021 0.0522 -0.0848501" rpy="3.14159 -5.55112e-17 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C74_Wire_holder.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.021 0.0526 -0.10885" rpy="2.22045e-16 -2.77556e-17 1.52808e-32" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C73_Wire_holder_pin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="c36s_elbow_lower_shell_s">
+        <inertial>
+            <mass value="0.454525" />
+            <origin xyz="0.000289368 0.0144977 -0.0193453" rpy="0 -0 0" />
+            <inertia ixx="0.00119015" ixy="-2.45076e-06" ixz="3.48771e-06" iyy="0.00108145" iyz="0.000111258" izz="0.000665812" />
+        </inertial>
+        <visual>
+            <origin xyz="0 0.021 0" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C36s_Elbow_lower_shell_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-6.97359e-16 0.021 -4.78784e-16" rpy="-8.10463e-15 7.30827e-15 9.26348e-15" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C34s_L_Elbow_motor_connection_Left_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="4.6736e-16 0.021 -2.08167e-17" rpy="8.49321e-15 7.45724e-15 1.12911e-14" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C37s_Elbow_rotator_bracket_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-2.42861e-17 0.021 -3.46945e-18" rpy="8.04638e-29 -4.69713e-57 1.16751e-28" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C38_Elbow_cover.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.065 0.021 0.058" rpy="-7.36796e-28 3.15544e-30 -1.53039e-28" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C79s_Motor_Housing_Central_Rotator_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="c36s_elbow_lower_shell_s_1">
+        <inertial>
+            <mass value="0.454524" />
+            <origin xyz="-0.000412604 0.0144976 -0.0193454" rpy="0 -0 0" />
+            <inertia ixx="0.00119015" ixy="1.51443e-06" ixz="-5.08505e-06" iyy="0.00108141" iyz="0.000111258" izz="0.000665772" />
+        </inertial>
+        <visual>
+            <origin xyz="0 0.021 0" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C36s_Elbow_lower_shell_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="6.59195e-17 0.021 2.08167e-17" rpy="3.03927e-32 3.03128e-16 7.29141e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C34s_R_Elbow_motor_connection_Right_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-1.3767e-17 0.021 1.17961e-16" rpy="5.55112e-17 2.37296e-16 7.33984e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C37s_Elbow_rotator_bracket_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="4.33681e-16 0.021 -4.51028e-17" rpy="2.22045e-16 9.95683e-17 2.32666e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C38_Elbow_cover.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.065 0.021 0.058" rpy="-7.21645e-16 6.04016e-16 -1.04366e-15" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C79s_Motor_Housing_Central_Rotator_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="c64s_motor_axis_cap_inner_shoulder_s">
+        <inertial>
+            <mass value="0.628384" />
+            <origin xyz="0.0379219 -6.70965e-08 -0.00784242" rpy="0 -0 0" />
+            <inertia ixx="0.00147521" ixy="4.20001e-08" ixz="0.000133194" iyy="0.00186681" iyz="2.36999e-06" izz="0.00130223" />
+        </inertial>
+        <visual>
+            <origin xyz="0.0001 0 0" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C64s_Motor_Axis_Cap_Inner_Shoulder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-4.85723e-17 -4.88498e-18 2.44249e-17" rpy="1.5708 2.22045e-15 4.44089e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C65_Bracket_Outer_Shoulder.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0001 9.74479e-18 2.32768e-18" rpy="-1.36002e-15 -5.29017e-16 2.21472e-15" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C63s_Motor_Axis_Inner_Shoulder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-7.80626e-17 3.92489e-19 1.52832e-16" rpy="-1.5708 -6.64473e-16 -4.35489e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C65_Bracket_Outer_Shoulder.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.13 8.53323e-17 -5.79398e-16" rpy="1.5708 -3.50694e-15 -3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C75_Front_Bracket_Outer_Shoulder.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-5.55112e-17 -4.88498e-18 2.42861e-17" rpy="1.5708 2.22045e-15 4.44089e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C75_Front_Bracket_Outer_Shoulder.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-5.55112e-17 -1.09873e-17 1.51788e-16" rpy="1.5708 -6.64473e-16 -6.02023e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C67_Cap_Back_Outer_Shoulder.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.065 0.012 0.0562" rpy="1.5708 -6.64473e-16 -6.64473e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C73_Wire_holder_pin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.053 -5.74889e-17 0.0562" rpy="1.5708 9.99201e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C74_Wire_holder.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.065 0.065 2.70617e-16" rpy="1.5708 5.93969e-15 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C66s_Cap_Front_Outer_Shoulder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="c64s_motor_axis_cap_inner_shoulder_s_1">
+        <inertial>
+            <mass value="0.628384" />
+            <origin xyz="0.0379219 -6.70965e-08 -0.00784242" rpy="0 -0 0" />
+            <inertia ixx="0.00147521" ixy="4.20001e-08" ixz="0.000133194" iyy="0.00186681" iyz="2.36999e-06" izz="0.00130223" />
+        </inertial>
+        <visual>
+            <origin xyz="0.0001 0 0" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C64s_Motor_Axis_Cap_Inner_Shoulder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-2.08167e-17 2.02869e-29 1.84637e-29" rpy="1.5708 1.72768e-27 -1.72717e-27" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C65_Bracket_Outer_Shoulder.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0001 2.49773e-32 1.00685e-32" rpy="-4.93038e-32 1.62889e-31 7.39557e-32" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C63s_Motor_Axis_Inner_Shoulder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-2.25514e-17 2.01776e-29 1.44385e-16" rpy="-1.5708 -2.22045e-16 -1.72083e-27" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C65_Bracket_Outer_Shoulder.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.13 -1.50589e-18 -6.07153e-18" rpy="1.5708 -1.6795e-27 -3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C75_Front_Bracket_Outer_Shoulder.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-2.77556e-17 2.06123e-29 -8.67362e-19" rpy="1.5708 1.73456e-27 -1.73227e-27" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C75_Front_Bracket_Outer_Shoulder.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0 2.13767e-29 1.5786e-16" rpy="1.5708 1.73475e-27 -1.73379e-27" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C67_Cap_Back_Outer_Shoulder.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.065 0.012 0.0562" rpy="1.5708 2.62762e-27 -1.50406e-27" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C73_Wire_holder_pin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.053 -1.60316e-17 0.0562" rpy="1.5708 -6.88338e-15 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C74_Wire_holder.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.065 0.065 -2.08167e-17" rpy="1.5708 -4.44089e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C66s_Cap_Front_Outer_Shoulder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="c69s_inner_part_outer_shoulder_s">
+        <inertial>
+            <mass value="0.923301" />
+            <origin xyz="-7.97714e-05 0.0379131 -0.0447585" rpy="0 -0 0" />
+            <inertia ixx="0.00299166" ixy="2.30909e-06" ixz="-3.09458e-06" iyy="0.00316426" iyz="-7.3337e-05" izz="0.00123281" />
+        </inertial>
+        <visual>
+            <origin xyz="-0.065 0.0372 0" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C69s_Inner_Part_Outer_Shoulder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.065 0.0372 -3.23019e-16" rpy="-8.60423e-16 -4.80865e-15 -9.15934e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C68_Inner_Ring_Outer_Shoulder.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.065 0.0372 -4.70976e-16" rpy="-3.14159 -5.97439e-15 -1.94011e-14" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C68_Inner_Ring_Outer_Shoulder.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.065 0.0372 -8.32667e-17" rpy="5.35683e-15 2.69576e-15 -1.7486e-15" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C80s_Motor_Housing_Central_Rotator_Shoulder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.065 0.0372 -5.55112e-16" rpy="-9.70553e-30 -8.30586e-15 -6.99441e-15" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C70s_Shell_Outer_Shoulder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.06505 0.0372 -5.55112e-16" rpy="2.77556e-17 -8.30586e-15 -6.99441e-15" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C76_Shell_cap.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.065 0.0372 -0.00035" rpy="3.2893e-29 -8.30586e-15 -6.99441e-15" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C78s_Central_rotator_bracket_shoulder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="c69s_inner_part_outer_shoulder_s_1">
+        <inertial>
+            <mass value="0.923301" />
+            <origin xyz="-7.97704e-05 0.0379131 -0.0447585" rpy="0 -0 0" />
+            <inertia ixx="0.00299166" ixy="2.30909e-06" ixz="-3.09462e-06" iyy="0.00316426" iyz="-7.3337e-05" izz="0.00123281" />
+        </inertial>
+        <visual>
+            <origin xyz="-0.065 0.0372 0" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C69s_Inner_Part_Outer_Shoulder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.065 0.0372 1.72498e-30" rpy="1.00407e-28 -3.32801e-30 -3.9443e-31" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C68_Inner_Ring_Outer_Shoulder.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.065 0.0372 -1.73472e-18" rpy="3.14159 2.87441e-29 -9.86076e-32" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C68_Inner_Ring_Outer_Shoulder.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.065 0.0372 -2.77556e-17" rpy="9.22634e-17 -3.76962e-16 -3.78895e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C80s_Motor_Housing_Central_Rotator_Shoulder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.065 0.0372 0" rpy="-1.87589e-17 -1.12923e-16 -3.39008e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C70s_Shell_Outer_Shoulder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.06505 0.0372 -5.55112e-17" rpy="-1.87589e-17 -1.12923e-16 -3.39008e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C76_Shell_cap.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.065 0.0372 -0.00035" rpy="-1.87589e-17 -1.12923e-16 -3.39008e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C78s_Central_rotator_bracket_shoulder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d01_l_palm_left">
+        <inertial>
+            <mass value="0.202688" />
+            <origin xyz="-0.000360289 -0.00053794 0.0443025" rpy="0 -0 0" />
+            <inertia ixx="0.000219593" ixy="6.45272e-07" ixz="1.44577e-05" iyy="0.000293201" iyz="-1.33924e-07" izz="9.95993e-05" />
+        </inertial>
+        <visual>
+            <origin xyz="-0.0124013 -0.0018 0.1" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D01_L_Palm_left.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0124013 -0.0018 0.1" rpy="-1.06797e-16 -5.55112e-17 -3.41879e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D11_L_Bearing_enclosure_left.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0124013 -0.0018 0.1" rpy="-7.37304e-17 -5.55112e-17 -5.98307e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D30_L_Cover_hand_left.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0391538 -0.00300027 0.096355" rpy="-3.88163e-16 0.174533 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D50_Finger_palm_connection.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0124013 -0.003 0.1" rpy="-4.36018e-17 3.8315e-31 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D50_Finger_palm_connection.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0391541 -0.003 0.0856857" rpy="7.74173e-17 -0.314159 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D50_Finger_palm_connection.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0143516 -0.003 0.096355" rpy="-1.02827e-15 -0.174533 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D50_Finger_palm_connection.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0124013 -0.0018 0.1" rpy="-1.06797e-16 -5.55112e-17 -3.41879e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D65_L_Palm_skin_left.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0391538 -0.00300027 0.096355" rpy="-2.92345e-16 0.174533 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D59_Palm_connection_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0124013 -0.003 0.1" rpy="-6.55312e-18 -5.55112e-17 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D59_Palm_connection_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0391541 -0.003 0.0856857" rpy="-4.4128e-17 -0.314159 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D59_Palm_connection_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0143516 -0.003 0.096355" rpy="-6.30443e-16 -0.174533 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D59_Palm_connection_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d01_r_palm_right">
+        <inertial>
+            <mass value="0.202682" />
+            <origin xyz="0.000370032 -0.000537839 0.0443034" rpy="0 -0 0" />
+            <inertia ixx="0.000219604" ixy="-6.25983e-07" ixz="-1.45591e-05" iyy="0.000293209" iyz="-1.32472e-07" izz="9.9593e-05" />
+        </inertial>
+        <visual>
+            <origin xyz="-0.147599 -0.0018 0.1" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D01_R_Palm_right.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.147599 -0.0018 0.1" rpy="-1.11022e-16 -5.19876e-17 -6.93889e-18" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D11_R_Bearing_enclosure_right.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.147599 -0.0018 0.1" rpy="-1.11022e-16 -4.16442e-17 6.93889e-18" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D30_R_Cover_hand_right.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0391541 -0.003 0.096355" rpy="7.10425e-16 -0.174533 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D50_Finger_palm_connection.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0124013 -0.003 0.1" rpy="5.55112e-17 -1.1796e-17 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D50_Finger_palm_connection.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0391541 -0.003 0.0856857" rpy="-1.7292e-16 0.314159 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D50_Finger_palm_connection.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0143516 -0.003 0.096355" rpy="-5.12407e-16 0.174533 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D50_Finger_palm_connection.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.147599 -0.0018 0.1" rpy="-2.77556e-16 -1.08457e-20 -4.85723e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D65_R_Palm_skin_right.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0391541 -0.003 0.096355" rpy="9.55759e-16 -0.174533 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D59_Palm_connection_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0124013 -0.003 0.1" rpy="-2.77556e-17 4.70112e-17 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D59_Palm_connection_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0391541 -0.003 0.0856857" rpy="-2.19413e-16 0.314159 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D59_Palm_connection_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0143516 -0.003 0.096355" rpy="-3.42999e-16 0.174533 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D59_Palm_connection_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d13_l_thumb_rotator_left">
+        <inertial>
+            <mass value="0.0125215" />
+            <origin xyz="-0.00895899 0.000347411 -0.00429826" rpy="0 -0 0" />
+            <inertia ixx="7.72571e-07" ixy="4.71167e-08" ixz="-1.97888e-07" iyy="1.75297e-06" iyz="5.33816e-08" izz="1.58694e-06" />
+        </inertial>
+        <visual>
+            <origin xyz="0.0122 0 0.0708928" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D13_L_Thumb_rotator_left.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d13_r_thumb_rotator_right">
+        <inertial>
+            <mass value="0.0125295" />
+            <origin xyz="0.00895515 0.000309764 -0.00431981" rpy="0 -0 0" />
+            <inertia ixx="7.75507e-07" ixy="-3.67818e-08" ixz="2.03677e-07" iyy="1.75131e-06" iyz="5.37836e-08" izz="1.5896e-06" />
+        </inertial>
+        <visual>
+            <origin xyz="-0.1722 0 0.0708928" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D13_R_Thumb_rotator_right.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d52_finger_proximal">
+        <inertial>
+            <mass value="0.013544" />
+            <origin xyz="-1.69305e-05 -0.000572524 0.0160658" rpy="0 -0 0" />
+            <inertia ixx="2.58327e-06" ixy="2.35366e-09" ixz="9.63845e-09" iyy="2.5537e-06" iyz="-8.80756e-08" izz="9.49941e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D52_Finger_proximal.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0 0 0" rpy="4.60722e-17 -2.22045e-16 -1.1404e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D60_Proximal_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d52_finger_proximal_1">
+        <inertial>
+            <mass value="0.013544" />
+            <origin xyz="-1.69305e-05 -0.000572524 0.0160658" rpy="0 -0 0" />
+            <inertia ixx="2.58327e-06" ixy="2.35366e-09" ixz="9.63845e-09" iyy="2.5537e-06" iyz="-8.80756e-08" izz="9.49941e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D52_Finger_proximal.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0 0 1.11022e-16" rpy="4.78096e-17 -8.32667e-17 3.56458e-20" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D60_Proximal_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d52_finger_proximal_2">
+        <inertial>
+            <mass value="0.013544" />
+            <origin xyz="-1.69305e-05 -0.000572524 0.0160658" rpy="0 -0 0" />
+            <inertia ixx="2.58327e-06" ixy="2.35366e-09" ixz="9.63845e-09" iyy="2.5537e-06" iyz="-8.80756e-08" izz="9.49941e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D52_Finger_proximal.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="1.38778e-17 5.55112e-17 0" rpy="-1.66691e-16 9.71445e-17 -4.86825e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D60_Proximal_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d52_finger_proximal_3">
+        <inertial>
+            <mass value="0.013544" />
+            <origin xyz="-1.69305e-05 -0.000572524 0.0160658" rpy="0 -0 0" />
+            <inertia ixx="2.58327e-06" ixy="2.35366e-09" ixz="9.63845e-09" iyy="2.5537e-06" iyz="-8.80756e-08" izz="9.49941e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D52_Finger_proximal.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="2.08167e-17 0 -1.11022e-16" rpy="1.23136e-16 2.77556e-16 2.46064e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D60_Proximal_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d52_finger_proximal_4">
+        <inertial>
+            <mass value="0.013544" />
+            <origin xyz="-1.69305e-05 -0.000572524 0.0160658" rpy="0 -0 0" />
+            <inertia ixx="2.58327e-06" ixy="2.35366e-09" ixz="9.63845e-09" iyy="2.5537e-06" iyz="-8.80756e-08" izz="9.49941e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D52_Finger_proximal.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="8.32667e-17 -2.77556e-17 1.11022e-16" rpy="1.14551e-16 4.996e-16 -1.9929e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D60_Proximal_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d52_finger_proximal_5">
+        <inertial>
+            <mass value="0.013544" />
+            <origin xyz="-1.69305e-05 -0.000572524 0.0160658" rpy="0 -0 0" />
+            <inertia ixx="2.58327e-06" ixy="2.35366e-09" ixz="9.63845e-09" iyy="2.5537e-06" iyz="-8.80756e-08" izz="9.49941e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D52_Finger_proximal.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0 0 -1.11022e-16" rpy="1.76585e-16 -1.249e-16 -1.50285e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D60_Proximal_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d52_finger_proximal_6">
+        <inertial>
+            <mass value="0.013544" />
+            <origin xyz="-1.69305e-05 -0.000572524 0.0160658" rpy="0 -0 0" />
+            <inertia ixx="2.58327e-06" ixy="2.35366e-09" ixz="9.63845e-09" iyy="2.5537e-06" iyz="-8.80756e-08" izz="9.49941e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D52_Finger_proximal.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0 0 0" rpy="8.32667e-17 -1.04192e-17 1.38778e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D60_Proximal_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d52_finger_proximal_7">
+        <inertial>
+            <mass value="0.013544" />
+            <origin xyz="-1.69305e-05 -0.000572524 0.0160658" rpy="0 -0 0" />
+            <inertia ixx="2.58327e-06" ixy="2.35366e-09" ixz="9.63845e-09" iyy="2.5537e-06" iyz="-8.80756e-08" izz="9.49941e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D52_Finger_proximal.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-6.93889e-18 0 0" rpy="8.68989e-17 5.55112e-17 3.60087e-18" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D60_Proximal_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d54_finger_distal">
+        <inertial>
+            <mass value="0.0105398" />
+            <origin xyz="-2.23239e-05 -0.000884318 0.0147571" rpy="0 -0 0" />
+            <inertia ixx="1.87948e-06" ixy="1.34925e-09" ixz="2.09669e-11" iyy="1.84376e-06" iyz="-9.53562e-08" izz="6.68529e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 -0.0009 -0.036" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D54_Finger_distal.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-2.70363e-17 -0.0009 -0.036" rpy="1.29835e-16 7.49401e-16 -6.43231e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D61_Distal_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d54_finger_distal_1">
+        <inertial>
+            <mass value="0.0105398" />
+            <origin xyz="-2.23239e-05 -0.000884318 0.0147571" rpy="0 -0 0" />
+            <inertia ixx="1.87948e-06" ixy="1.34925e-09" ixz="2.09669e-11" iyy="1.84376e-06" iyz="-9.53562e-08" izz="6.68529e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 -0.0009 -0.036" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D54_Finger_distal.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="2.73902e-18 -0.0009 -0.036" rpy="2.81104e-17 -2.77556e-17 5.6597e-18" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D61_Distal_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d54_finger_distal_2">
+        <inertial>
+            <mass value="0.0105398" />
+            <origin xyz="-2.23239e-05 -0.000884318 0.0147571" rpy="0 -0 0" />
+            <inertia ixx="1.87948e-06" ixy="1.34925e-09" ixz="2.09669e-11" iyy="1.84376e-06" iyz="-9.53562e-08" izz="6.68529e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 -0.0009 -0.036" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D54_Finger_distal.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-1.28601e-17 -0.0009 -0.036" rpy="-8.80424e-17 -2.77556e-17 2.05175e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D61_Distal_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d54_finger_distal_3">
+        <inertial>
+            <mass value="0.0105398" />
+            <origin xyz="-2.23239e-05 -0.000884318 0.0147571" rpy="0 -0 0" />
+            <inertia ixx="1.87948e-06" ixy="1.34925e-09" ixz="2.09669e-11" iyy="1.84376e-06" iyz="-9.53562e-08" izz="6.68529e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 -0.0009 -0.036" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D54_Finger_distal.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="1.49723e-17 -0.0009 -0.036" rpy="1.34822e-16 -2.22045e-16 4.41807e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D61_Distal_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d54_finger_distal_4">
+        <inertial>
+            <mass value="0.0105398" />
+            <origin xyz="-2.23239e-05 -0.000884318 0.0147571" rpy="0 -0 0" />
+            <inertia ixx="1.87948e-06" ixy="1.34925e-09" ixz="2.09669e-11" iyy="1.84376e-06" iyz="-9.53562e-08" izz="6.68529e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 -0.0009 -0.036" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D54_Finger_distal.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="2.0136e-18 -0.0009 -0.036" rpy="3.93543e-17 -5.55112e-17 1.68845e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D61_Distal_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d54_finger_distal_5">
+        <inertial>
+            <mass value="0.0105398" />
+            <origin xyz="-2.23239e-05 -0.000884318 0.0147571" rpy="0 -0 0" />
+            <inertia ixx="1.87948e-06" ixy="1.34925e-09" ixz="2.09669e-11" iyy="1.84376e-06" iyz="-9.53562e-08" izz="6.68529e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 -0.0009 -0.036" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D54_Finger_distal.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="4.51899e-17 -0.0009 -0.036" rpy="-1.10056e-16 -9.71445e-17 6.5907e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D61_Distal_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d54_finger_distal_6">
+        <inertial>
+            <mass value="0.0105398" />
+            <origin xyz="-2.23239e-05 -0.000884318 0.0147571" rpy="0 -0 0" />
+            <inertia ixx="1.87948e-06" ixy="1.34925e-09" ixz="2.09669e-11" iyy="1.84376e-06" iyz="-9.53562e-08" izz="6.68529e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 -0.0009 -0.036" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D54_Finger_distal.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="4.71494e-18 -0.0009 -0.036" rpy="1.11022e-16 -3.4597e-17 1.10554e-31" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D61_Distal_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d54_finger_distal_7">
+        <inertial>
+            <mass value="0.0105398" />
+            <origin xyz="-2.23239e-05 -0.000884318 0.0147571" rpy="0 -0 0" />
+            <inertia ixx="1.87948e-06" ixy="1.34925e-09" ixz="2.09669e-11" iyy="1.84376e-06" iyz="-9.53562e-08" izz="6.68529e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 -0.0009 -0.036" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D54_Finger_distal.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-1.38354e-17 -0.0009 -0.036" rpy="-3.94996e-17 9.30021e-34 4.70901e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D61_Distal_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d55_finger_tip">
+        <inertial>
+            <mass value="0.00503383" />
+            <origin xyz="-2.29404e-05 -0.000407874 0.0100476" rpy="0 -0 0" />
+            <inertia ixx="4.89963e-07" ixy="1.46646e-09" ixz="3.20647e-09" iyy="5.02111e-07" iyz="-3.24856e-08" izz="2.29038e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 -0.0018 -0.067" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D55_Finger_tip.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-4.2812e-17 -0.0018 -0.067" rpy="-8.89211e-17 -1.94289e-16 -1.76762e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D62_Tip_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d55_finger_tip_1">
+        <inertial>
+            <mass value="0.00503383" />
+            <origin xyz="-2.29404e-05 -0.000407874 0.0100476" rpy="0 -0 0" />
+            <inertia ixx="4.89963e-07" ixy="1.46646e-09" ixz="3.20647e-09" iyy="5.02111e-07" iyz="-3.24856e-08" izz="2.29038e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 -0.0018 -0.067" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D55_Finger_tip.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="3.8122e-18 -0.0018 -0.067" rpy="2.53496e-17 -8.32667e-17 -1.77483e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D62_Tip_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d55_finger_tip_2">
+        <inertial>
+            <mass value="0.00503383" />
+            <origin xyz="-2.29404e-05 -0.000407874 0.0100476" rpy="0 -0 0" />
+            <inertia ixx="4.89963e-07" ixy="1.46646e-09" ixz="3.20647e-09" iyy="5.02111e-07" iyz="-3.24856e-08" izz="2.29038e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 -0.0018 -0.067" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D55_Finger_tip.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-7.95973e-17 -0.0018 -0.067" rpy="-1.06478e-16 5.68989e-16 8.79951e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D62_Tip_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d55_finger_tip_3">
+        <inertial>
+            <mass value="0.00503383" />
+            <origin xyz="-2.29404e-05 -0.000407874 0.0100476" rpy="0 -0 0" />
+            <inertia ixx="4.89963e-07" ixy="1.46646e-09" ixz="3.20647e-09" iyy="5.02111e-07" iyz="-3.24856e-08" izz="2.29038e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 -0.0018 -0.067" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D55_Finger_tip.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-8.4937e-19 -0.0018 -0.067" rpy="3.98777e-17 -1.94289e-16 6.14059e-18" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D62_Tip_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d55_finger_tip_4">
+        <inertial>
+            <mass value="0.00503383" />
+            <origin xyz="-2.29404e-05 -0.000407874 0.0100476" rpy="0 -0 0" />
+            <inertia ixx="4.89963e-07" ixy="1.46646e-09" ixz="3.20647e-09" iyy="5.02111e-07" iyz="-3.24856e-08" izz="2.29038e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 -0.0018 -0.067" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D55_Finger_tip.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-3.8677e-17 -0.0018 -0.067" rpy="-1.44122e-17 1.66533e-16 1.31278e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D62_Tip_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d55_finger_tip_5">
+        <inertial>
+            <mass value="0.00503383" />
+            <origin xyz="-2.29404e-05 -0.000407874 0.0100476" rpy="0 -0 0" />
+            <inertia ixx="4.89963e-07" ixy="1.46646e-09" ixz="3.20647e-09" iyy="5.02111e-07" iyz="-3.24856e-08" izz="2.29038e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 -0.0018 -0.067" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D55_Finger_tip.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-3.13526e-17 -0.0018 -0.067" rpy="-1.83402e-16 5.55112e-17 6.79131e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D62_Tip_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d55_finger_tip_6">
+        <inertial>
+            <mass value="0.00503383" />
+            <origin xyz="-2.29404e-05 -0.000407874 0.0100476" rpy="0 -0 0" />
+            <inertia ixx="4.89963e-07" ixy="1.46646e-09" ixz="3.20647e-09" iyy="5.02111e-07" iyz="-3.24856e-08" izz="2.29038e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 -0.0018 -0.067" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D55_Finger_tip.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-4.66792e-18 -0.0018 -0.067" rpy="5.55112e-17 1.90062e-17 4.16334e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D62_Tip_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d55_finger_tip_7">
+        <inertial>
+            <mass value="0.00503383" />
+            <origin xyz="-2.29404e-05 -0.000407874 0.0100476" rpy="0 -0 0" />
+            <inertia ixx="4.89963e-07" ixy="1.46646e-09" ixz="3.20647e-09" iyy="5.02111e-07" iyz="-3.24856e-08" izz="2.29038e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 -0.0018 -0.067" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D55_Finger_tip.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="1.20623e-17 -0.0018 -0.067" rpy="8.4074e-17 2.77556e-17 2.45151e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D62_Tip_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d57_thumb_proximal">
+        <inertial>
+            <mass value="0.0187458" />
+            <origin xyz="-1.86922e-05 -0.000320521 0.0204882" rpy="0 -0 0" />
+            <inertia ixx="4.51397e-06" ixy="2.52588e-09" ixz="1.07883e-08" iyy="4.51071e-06" iyz="-1.8464e-07" izz="1.35184e-06" />
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D57_Thumb_proximal.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-5.55112e-17 0 1.42247e-16" rpy="4.09395e-16 2.70617e-16 2.498e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D63_Thumb_proximal_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d57_thumb_proximal_1">
+        <inertial>
+            <mass value="0.0187458" />
+            <origin xyz="-1.86922e-05 -0.000320521 0.0204882" rpy="0 -0 0" />
+            <inertia ixx="4.51397e-06" ixy="2.52588e-09" ixz="1.07883e-08" iyy="4.51071e-06" iyz="-1.8464e-07" izz="1.35184e-06" />
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D57_Thumb_proximal.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0 -1.66533e-16 3.46945e-18" rpy="6.31439e-16 2.58474e-16 1.38778e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D63_Thumb_proximal_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d58_thumb_tip">
+        <inertial>
+            <mass value="0.0144568" />
+            <origin xyz="-1.75234e-05 -0.00104708 0.0171792" rpy="0 -0 0" />
+            <inertia ixx="2.37806e-06" ixy="3.28369e-09" ixz="9.00649e-09" iyy="2.47227e-06" iyz="-1.52319e-07" izz="8.64727e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 -0.0018 -0.045" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D58_Thumb_tip.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-2.20037e-16 -0.0018 -0.045" rpy="-3.46945e-16 -4.68375e-17 -5.55112e-17" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D64_Thumb_tip_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="d58_thumb_tip_1">
+        <inertial>
+            <mass value="0.0144568" />
+            <origin xyz="-1.75234e-05 -0.00104708 0.0171792" rpy="0 -0 0" />
+            <inertia ixx="2.37806e-06" ixy="3.28369e-09" ixz="9.00649e-09" iyy="2.47227e-06" iyz="-1.52319e-07" izz="8.64727e-07" />
+        </inertial>
+        <visual>
+            <origin xyz="0 -0.0018 -0.045" rpy="0 -0 0" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D58_Thumb_tip.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-5.97234e-17 -0.0018 -0.045" rpy="4.51028e-17 1.05818e-16 3.05311e-16" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/D64_Thumb_tip_skin.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+    </link>
+    <link name="root">
+        <inertial>
+            <mass value="6.70865" />
+            <origin xyz="0.00444187 0.000375337 -0.209677" rpy="0 -0 0" />
+            <inertia ixx="0.29662" ixy="-0.000358495" ixz="0.00243052" iyy="0.269179" iyz="-0.00063976" izz="0.0629946" />
+        </inertial>
+        <visual>
+            <origin xyz="-1.56125e-17 2.77556e-17 0.0555" rpy="-3.34705e-16 8.89879e-17 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B41s_L_Clavicle_Left_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-1.73472e-18 5.6076e-13 0.0555" rpy="-3.34705e-16 8.89879e-17 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B41s_R_Clavicle_Right_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="7.11938e-09 2.80379e-13 0.0555" rpy="-3.34705e-16 8.89879e-17 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B42_L_Ribcage_Left.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0759211 4.21447e-18 0.0387" rpy="1.5708 -5.56749e-16 1.11022e-15" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0759211 4.21447e-18 0.0387" rpy="1.5708 -5.56749e-16 1.11022e-15" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0759211 4.21447e-18 0.0387" rpy="1.5708 -5.56749e-16 1.11022e-15" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0759211 4.21447e-18 0.0387" rpy="1.5708 -5.56749e-16 1.11022e-15" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0387783 3.94807e-17 0.0531" rpy="0 1.5708 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0387783 3.94807e-17 0.0531" rpy="0 1.5708 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0387783 3.94807e-17 0.0531" rpy="0 1.5708 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0387783 3.94807e-17 0.0531" rpy="0 1.5708 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.106602 4.95936e-17 -0.014994" rpy="-1.5708 0.288324 -3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.106602 4.95936e-17 -0.014994" rpy="-1.5708 0.288324 -3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.106602 4.95936e-17 -0.014994" rpy="-1.5708 0.288324 -3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.106602 4.95936e-17 -0.014994" rpy="-1.5708 0.288324 -3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.109242 3.55692e-17 -0.114714" rpy="-1.5708 -0.0935876 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.109242 3.55692e-17 -0.114714" rpy="-1.5708 -0.0935876 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.109242 3.55692e-17 -0.114714" rpy="-1.5708 -0.0935876 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.109242 3.55692e-17 -0.114714" rpy="-1.5708 -0.0935876 3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.106938 0.0427254 -0.1345" rpy="2.8549e-16 -0.092194 -3.10532" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.106938 0.0427254 -0.1345" rpy="2.8549e-16 -0.092194 -3.10532" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.106938 0.0427254 -0.1345" rpy="2.8549e-16 -0.092194 -3.10532" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.106938 0.0427254 -0.1345" rpy="2.8549e-16 -0.092194 -3.10532" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.025003 0.140516 -0.1345" rpy="4.63697e-16 -0.15737 -1.61242" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.025003 0.140516 -0.1345" rpy="4.63697e-16 -0.15737 -1.61242" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.025003 0.140516 -0.1345" rpy="4.63697e-16 -0.15737 -1.61242" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.025003 0.140516 -0.1345" rpy="4.63697e-16 -0.15737 -1.61242" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0854391 0.0893174 -0.1345" rpy="4.3389e-16 -0.0946904 -0.217915" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0854391 0.0893174 -0.1345" rpy="4.3389e-16 -0.0946904 -0.217915" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0854391 0.0893174 -0.1345" rpy="4.3389e-16 -0.0946904 -0.217915" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0854391 0.0893174 -0.1345" rpy="4.3389e-16 -0.0946904 -0.217915" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0624116 0.0835861 0.0555" rpy="-3.14159 0.739835 -0.195421" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0624116 0.0835861 0.0555" rpy="-3.14159 0.739835 -0.195421" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0624116 0.0835861 0.0555" rpy="-3.14159 0.739835 -0.195421" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0624116 0.0835861 0.0555" rpy="-3.14159 0.739835 -0.195421" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0612893 0.0835897 0.0555" rpy="-3.14159 0.748476 -2.92709" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0612893 0.0835897 0.0555" rpy="-3.14159 0.748476 -2.92709" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0612893 0.0835897 0.0555" rpy="-3.14159 0.748476 -2.92709" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0612893 0.0835897 0.0555" rpy="-3.14159 0.748476 -2.92709" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0854391 -0.0893174 -0.1345" rpy="-5.47154e-16 -0.0946904 0.217915" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0854391 -0.0893174 -0.1345" rpy="-5.47154e-16 -0.0946904 0.217915" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0854391 -0.0893174 -0.1345" rpy="-5.47154e-16 -0.0946904 0.217915" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0854391 -0.0893174 -0.1345" rpy="-5.47154e-16 -0.0946904 0.217915" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.025003 -0.140516 -0.1345" rpy="-2.66977e-16 -0.15737 1.61242" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.025003 -0.140516 -0.1345" rpy="-2.66977e-16 -0.15737 1.61242" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.025003 -0.140516 -0.1345" rpy="-2.66977e-16 -0.15737 1.61242" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.025003 -0.140516 -0.1345" rpy="-2.66977e-16 -0.15737 1.61242" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.106938 -0.0427254 -0.1345" rpy="5.69674e-16 -0.092194 3.10532" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.106938 -0.0427254 -0.1345" rpy="5.69674e-16 -0.092194 3.10532" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.106938 -0.0427254 -0.1345" rpy="5.69674e-16 -0.092194 3.10532" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.106938 -0.0427254 -0.1345" rpy="5.69674e-16 -0.092194 3.10532" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0624116 -0.0835861 0.0555" rpy="3.14159 0.739835 0.195421" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0624116 -0.0835861 0.0555" rpy="3.14159 0.739835 0.195421" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0624116 -0.0835861 0.0555" rpy="3.14159 0.739835 0.195421" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0624116 -0.0835861 0.0555" rpy="3.14159 0.739835 0.195421" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0612893 -0.0835897 0.0555" rpy="-3.14159 0.748476 2.92709" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0612893 -0.0835897 0.0555" rpy="-3.14159 0.748476 2.92709" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0612893 -0.0835897 0.0555" rpy="-3.14159 0.748476 2.92709" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0612893 -0.0835897 0.0555" rpy="-3.14159 0.748476 2.92709" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.055 0.117821 -0.3245" rpy="3.43145e-16 4.68769e-17 -1.96642" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.055 0.117821 -0.3245" rpy="3.43145e-16 4.68769e-17 -1.96642" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.055 0.117821 -0.3245" rpy="3.43145e-16 4.68769e-17 -1.96642" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.055 0.117821 -0.3245" rpy="3.43145e-16 4.68769e-17 -1.96642" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0560443 0.109 -0.3245" rpy="1.59277e-16 -1.82312e-16 -0.826053" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0560443 0.109 -0.3245" rpy="1.59277e-16 -1.82312e-16 -0.826053" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0560443 0.109 -0.3245" rpy="1.59277e-16 -1.82312e-16 -0.826053" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0560443 0.109 -0.3245" rpy="1.59277e-16 -1.82312e-16 -0.826053" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0740265 0.077 -0.3245" rpy="2.05011e-17 -3.71934e-16 -0.267425" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0740265 0.077 -0.3245" rpy="2.05011e-17 -3.71934e-16 -0.267425" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0740265 0.077 -0.3245" rpy="2.05011e-17 -3.71934e-16 -0.267425" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0740265 0.077 -0.3245" rpy="2.05011e-17 -3.71934e-16 -0.267425" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0957369 2.80368e-13 -0.2945" rpy="-1.5708 -0.0415874 -3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0957369 2.80368e-13 -0.2945" rpy="-1.5708 -0.0415874 -3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0957369 2.80368e-13 -0.2945" rpy="-1.5708 -0.0415874 -3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0957369 2.80368e-13 -0.2945" rpy="-1.5708 -0.0415874 -3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0975855 2.80382e-13 -0.2595" rpy="-1.5708 -0.0616595 -3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0975855 2.80382e-13 -0.2595" rpy="-1.5708 -0.0616595 -3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0975855 2.80382e-13 -0.2595" rpy="-1.5708 -0.0616595 -3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0975855 2.80382e-13 -0.2595" rpy="-1.5708 -0.0616595 -3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.105632 2.80395e-13 -0.1545" rpy="-1.5708 -0.0873398 -3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.105632 2.80395e-13 -0.1545" rpy="-1.5708 -0.0873398 -3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.105632 2.80395e-13 -0.1545" rpy="-1.5708 -0.0873398 -3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.105632 2.80395e-13 -0.1545" rpy="-1.5708 -0.0873398 -3.14159" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0630945 2.80345e-13 -0.1369" rpy="0 1.5708 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0630945 2.80345e-13 -0.1369" rpy="0 1.5708 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0630945 2.80345e-13 -0.1369" rpy="0 1.5708 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0630945 2.80345e-13 -0.1369" rpy="0 1.5708 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0740265 -0.077 -0.3245" rpy="-2.08311e-16 -2.99292e-16 0.267425" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0740265 -0.077 -0.3245" rpy="-2.08311e-16 -2.99292e-16 0.267425" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0740265 -0.077 -0.3245" rpy="-2.08311e-16 -2.99292e-16 0.267425" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0740265 -0.077 -0.3245" rpy="-2.08311e-16 -2.99292e-16 0.267425" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0560443 -0.109 -0.3245" rpy="-2.95656e-16 -1.61428e-16 0.826053" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0560443 -0.109 -0.3245" rpy="-2.95656e-16 -1.61428e-16 0.826053" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0560443 -0.109 -0.3245" rpy="-2.95656e-16 -1.61428e-16 0.826053" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0560443 -0.109 -0.3245" rpy="-2.95656e-16 -1.61428e-16 0.826053" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.055 -0.117821 -0.3245" rpy="-2.9667e-16 -9.57547e-16 1.96642" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.055 -0.117821 -0.3245" rpy="-2.9667e-16 -9.57547e-16 1.96642" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.055 -0.117821 -0.3245" rpy="-2.9667e-16 -9.57547e-16 1.96642" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.055 -0.117821 -0.3245" rpy="-2.9667e-16 -9.57547e-16 1.96642" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0941748 -0.042 -0.3245" rpy="6.7729e-17 3.39575e-16 3.0796" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0941748 -0.042 -0.3245" rpy="6.7729e-17 3.39575e-16 3.0796" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0941748 -0.042 -0.3245" rpy="6.7729e-17 3.39575e-16 3.0796" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0941748 -0.042 -0.3245" rpy="6.7729e-17 3.39575e-16 3.0796" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0941748 0.042 -0.3245" rpy="1.09552e-16 3.28549e-16 -3.0796" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/_.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0941748 0.042 -0.3245" rpy="1.09552e-16 3.28549e-16 -3.0796" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__1.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0941748 0.042 -0.3245" rpy="1.09552e-16 3.28549e-16 -3.0796" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__2.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0941748 0.042 -0.3245" rpy="1.09552e-16 3.28549e-16 -3.0796" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__3.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="7.11938e-09 2.80387e-13 0.0555" rpy="-3.34705e-16 8.89879e-17 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B42_R_Ribcage_Right.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-1.27173e-06 2.80388e-13 0.0505" rpy="-3.34705e-16 8.89879e-17 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B43_L_Ribcage_Lower_Left.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-1.27173e-06 2.80456e-13 0.0505" rpy="-3.34705e-16 2.69821e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B43_R_Ribcage_Lower_Right.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-1.27173e-06 2.80386e-13 0.0505" rpy="-3.34705e-16 2.69821e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B47s_Power_Holder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0117787 -0.08 -0.1345" rpy="-3.34705e-16 2.69821e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B48_Hinge.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0117787 2.80386e-13 -0.1345" rpy="-3.34705e-16 8.89879e-17 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B48_Hinge.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="7.11938e-09 -0.08 0.0555" rpy="-3.34705e-16 2.69821e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B48_Hinge.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="7.11938e-09 2.80401e-13 0.0555" rpy="-3.34705e-16 2.69821e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B48_Hinge.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0474987 0.01 0.0505" rpy="-3.34705e-16 2.69821e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B57_Printed_washer_relay.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-1.27173e-06 0.01 0.0505" rpy="-3.34705e-16 2.69821e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B57_Printed_washer_relay.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="1.92554e-16 -1.11022e-16 0.0555" rpy="-3.25963e-16 4.67149e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B58_Button_scaffold.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-2.86961e-05 -1.65677e-05 0.0555" rpy="-3.34705e-16 8.89879e-17 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B66_Body_Neck_Position.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-2.86961e-05 1.65677e-05 0.0548793" rpy="3.14159 -1.88493e-15 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B66_Body_Neck_Position.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-1.56125e-17 2.77556e-17 0.0555" rpy="-3.34705e-16 8.89879e-17 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/A75s_L_Neck_Left_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-1.56125e-17 0 0.0555" rpy="-3.34705e-16 8.89879e-17 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/A75s_R_Neck_Right_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-1.21431e-17 -6.93889e-18 0.0555" rpy="-3.34705e-16 2.69821e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/A77s_Neck_motor_wedge_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-1.56125e-17 6.16298e-33 0.0555" rpy="-3.34705e-16 8.89879e-17 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/A76_Neck_Middle.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-3.27856e-17 0.161 -1.10167e-17" rpy="3.14159 2.69821e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C62_Ringflange_Inner_Shoulder.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-3.30797e-17 0.160953 -1.10167e-17" rpy="3.14159 2.69821e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C61s_Motor_Bracket_Inner_Shoulder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-2.58362e-17 0.160953 -1.1004e-17" rpy="3.14159 3.80843e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C81s_Motor_holder_inner_shoulder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="6.64684e-17 -0.161 2.67385e-17" rpy="-3.14159 -8.89879e-17 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C62_Ringflange_Inner_Shoulder.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="1.07808e-16 -0.160953 2.67385e-17" rpy="-3.14159 -2.1431e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C61s_Motor_Bracket_Inner_Shoulder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="1.08091e-16 -0.160953 2.49996e-17" rpy="-3.14159 -2.1431e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C81s_Motor_holder_inner_shoulder_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0963558 0.0751625 0.00808199" rpy="1.17232 0.0101323 1.68437" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__4.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0963558 0.0751625 0.00808199" rpy="1.17232 0.0101323 1.68437" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__5.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0963558 0.0751625 0.00808199" rpy="1.17232 0.0101323 1.68437" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__6.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0963558 0.0751625 0.00808199" rpy="1.17232 0.0101323 1.68437" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__7.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0963558 0.0751625 0.00808199" rpy="1.17232 0.0101323 1.68437" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__8.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0963558 0.0751625 0.00808199" rpy="1.17232 0.0101323 1.68437" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__9.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0963558 0.0751625 0.00808199" rpy="1.17232 0.0101323 1.68437" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__10.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0963558 0.0751625 0.00808199" rpy="1.17232 0.0101323 1.68437" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__11.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0963558 0.0751625 0.00808199" rpy="1.17232 0.0101323 1.68437" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B55a_Logo_plate_4s.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0963558 0.0751625 0.00808199" rpy="1.17232 0.0101323 1.68437" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/__12.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.910000_0.910000_0.910000_0.000000_0.000000">
+                <color rgba="0.91 0.91 0.91 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0963558 0.0751625 0.00808199" rpy="1.17232 0.0101323 1.68437" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.156863_0.156863_0.160784_0.000000_0.000000">
+                <color rgba="0.156863 0.156863 0.160784 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0963558 0.0751625 0.00808199" rpy="1.17232 0.0101323 1.68437" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/dot.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.000000_0.494118_0.000000_0.000000">
+                <color rgba="0.901961 0 0.494118 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0963558 0.0751625 0.00808199" rpy="1.17232 0.0101323 1.68437" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/i_major.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.003922_0.623529_0.890196_0.000000_0.000000">
+                <color rgba="0.00392157 0.623529 0.890196 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0963558 0.0751625 0.00808199" rpy="1.17232 0.0101323 1.68437" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/i_minor.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.584314_0.105882_0.505882_0.000000_0.000000">
+                <color rgba="0.584314 0.105882 0.505882 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0963558 0.0751625 0.00808199" rpy="1.17232 0.0101323 1.68437" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/P.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.156863_0.156863_0.160784_0.000000_0.000000">
+                <color rgba="0.156863 0.156863 0.160784 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-6.35369e-05 2.80526e-13 0.0555" rpy="-5.77566e-16 9.59268e-17 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B46_Power_back.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-6.35369e-05 -0.08 0.0555" rpy="-3.34705e-16 -1.0742e-17 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B49_Hinge_Plate.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-6.35369e-05 2.80352e-13 0.0555" rpy="-3.34705e-16 1.21097e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B49_Hinge_Plate.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0 -2.282e-05 0.0556" rpy="-3.34705e-16 2.69821e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C60sL_Servo_Array_Scaffold_left_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0355 0.0462772 -0.0793" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B62s_Wire_connector_knob_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0355 0.0462772 -0.0733" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B27s_Wire_connector_mount_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0156 0.0498772 -0.0793" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B62s_Wire_connector_knob_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0156 0.0498772 -0.0733" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B27s_Wire_connector_mount_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0355 0.0876772 -0.0793" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B62s_Wire_connector_knob_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0355 0.0876772 -0.0733" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B27s_Wire_connector_mount_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0667 0.0534772 -0.0793" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B62s_Wire_connector_knob_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0667 0.0534772 -0.0733" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B27s_Wire_connector_mount_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0156 0.0840772 -0.0793" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B62s_Wire_connector_knob_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0156 0.0840772 -0.0733" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B27s_Wire_connector_mount_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0667 0.0804772 -0.0793" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B62s_Wire_connector_knob_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0667 0.0804772 -0.0733" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B27s_Wire_connector_mount_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="2.77556e-17 0.133977 0.0556" rpy="-3.34705e-16 2.69821e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C51s_Wire_Protector_Servo_Array_Scaffold_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="2.77556e-17 0.133977 0.0556" rpy="-3.34705e-16 2.69821e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C52s_Servo_Tube_Cover_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="1.38778e-17 2.282e-05 0.0556" rpy="-3.34705e-16 2.69821e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C60sR_Servo_Array_Scaffold_right_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0355 -0.0876772 -0.0793" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B62s_Wire_connector_knob_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0355 -0.0876772 -0.0733" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B27s_Wire_connector_mount_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0156 -0.0840772 -0.0793" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B62s_Wire_connector_knob_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0156 -0.0840772 -0.0733" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B27s_Wire_connector_mount_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0355 -0.0462772 -0.0793" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B62s_Wire_connector_knob_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0355 -0.0462772 -0.0733" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B27s_Wire_connector_mount_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0667 -0.0804772 -0.0793" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B62s_Wire_connector_knob_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0667 -0.0804772 -0.0733" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B27s_Wire_connector_mount_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0156 -0.0498772 -0.0793" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B62s_Wire_connector_knob_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0156 -0.0498772 -0.0733" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B27s_Wire_connector_mount_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0667 -0.0534772 -0.0793" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B62s_Wire_connector_knob_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="0.0667 -0.0534772 -0.0733" rpy="-1.5708 -3.33067e-16 -1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B27s_Wire_connector_mount_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="4.16334e-17 2.282e-05 0.0556" rpy="-3.34705e-16 2.69821e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C51s_Wire_Protector_Servo_Array_Scaffold_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="1.38778e-17 2.282e-05 0.0556" rpy="-3.34705e-16 2.69821e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/C52s_Servo_Tube_Cover_S.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.235294_0.235294_0.235294_0.000000_0.000000">
+                <color rgba="0.235294 0.235294 0.235294 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="7.11938e-09 2.80255e-13 0.0555" rpy="-3.34705e-16 2.97576e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B44_Electronics_back.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0118423 -0.08 0.2455" rpy="6.42817e-17 -1.45023e-15 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B49_Hinge_Plate.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+        <visual>
+            <origin xyz="-0.0118423 2.80262e-13 0.2455" rpy="-3.34705e-16 1.58799e-16 1.5708" />
+            <geometry>
+                <mesh filename="package://pib_5s/meshes/B49_Hinge_Plate.stl" scale="1 1 1" />
+            </geometry>
+            <material name="0.901961_0.901961_0.901961_0.000000_0.000000">
+                <color rgba="0.901961 0.901961 0.901961 1" />
+            </material>
+        </visual>
+    </link>
+    <joint name="dof_elbow_left" type="revolute">
+        <origin xyz="-0.021 -6.01741e-17 -0.0968501" rpy="-1.53388e-14 6.26576e-26 -1.5708" />
+        <axis xyz="-1 0 0" />
+        <parent link="c10s_upper_central_rotator_connector_s" />
+        <child link="c36s_elbow_lower_shell_s" />
+        <limit effort="1" velocity="1" lower="0" upper="2.35619" />
+    </joint>
+    <joint name="dof_elbow_right" type="revolute">
+        <origin xyz="-0.021 -5.26107e-17 -0.0968501" rpy="-1.72248e-15 -7.6419e-17 -1.5708" />
+        <axis xyz="-1 0 0" />
+        <parent link="c10s_upper_central_rotator_connector_s_1" />
+        <child link="c36s_elbow_lower_shell_s_1" />
+        <limit effort="1" velocity="1" lower="0" upper="2.35619" />
+    </joint>
+    <joint name="dof_index_left_stretch" type="revolute">
+        <origin xyz="-0.0391538 -0.00300027 0.096355" rpy="-5.20782e-16 0.174533 3.14159" />
+        <axis xyz="-1 0 0" />
+        <parent link="d01_l_palm_left" />
+        <child link="d52_finger_proximal_3" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+    </joint>
+    <joint name="dof_index_left_stretch_dip" type="revolute">
+        <origin xyz="0 0.0009 0.031" rpy="2.45522e-16 3.05311e-16 1.76631e-16" />
+        <axis xyz="-1 0 0" />
+        <parent link="d54_finger_distal_3" />
+        <child link="d55_finger_tip_3" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+        <mimic joint="dof_index_left_stretch" multiplier="0.4444444444444444" offset="0" />
+    </joint>
+    <joint name="dof_index_left_stretch_pip" type="revolute">
+        <origin xyz="2.08167e-17 0.0009 0.036" rpy="1.58188e-16 1.80411e-16 -2.41003e-16" />
+        <axis xyz="-1 0 0" />
+        <parent link="d52_finger_proximal_3" />
+        <child link="d54_finger_distal_3" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+        <mimic joint="dof_index_left_stretch" multiplier="0.7222222222222222" offset="0" />
+    </joint>
+    <joint name="dof_index_right_stretch" type="revolute">
+        <origin xyz="0.0391541 -0.003 0.096355" rpy="1.06386e-15 -0.174533 -3.14159" />
+        <axis xyz="-1 0 0" />
+        <parent link="d01_r_palm_right" />
+        <child link="d52_finger_proximal_7" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+    </joint>
+    <joint name="dof_index_right_stretch_dip" type="revolute">
+        <origin xyz="-2.77556e-17 0.0009 0.031" rpy="-2.60988e-16 -3.88578e-16 -4.13162e-17" />
+        <axis xyz="-1 0 0" />
+        <parent link="d54_finger_distal_7" />
+        <child link="d55_finger_tip_7" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+        <mimic joint="dof_index_right_stretch" multiplier="0.4444444444444444" offset="0" />
+    </joint>
+    <joint name="dof_index_right_stretch_pip" type="revolute">
+        <origin xyz="1.38778e-17 0.0009 0.036" rpy="1.55218e-16 1.66533e-16 -1.77518e-16" />
+        <axis xyz="-1 0 0" />
+        <parent link="d52_finger_proximal_7" />
+        <child link="d54_finger_distal_7" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+        <mimic joint="dof_index_right_stretch" multiplier="0.7222222222222222" offset="0" />
+    </joint>
+    <joint name="dof_lower_arm_left_rotation" type="revolute">
+        <origin xyz="-1.26135e-15 0.021 -0.06805" rpy="-2.16323e-16 1.30209e-14 4.39151e-15" />
+        <axis xyz="0 0 1" />
+        <parent link="c36s_elbow_lower_shell_s" />
+        <child link="c09s_central_rotator_connector_s" />
+        <limit effort="1" velocity="1" lower="-1.5708" upper="1.5708" />
+    </joint>
+    <joint name="dof_lower_arm_right_rotation" type="revolute">
+        <origin xyz="-2.9915e-17 0.021 -0.06805" rpy="-1.64933e-15 2.74222e-16 1.20021e-15" />
+        <axis xyz="0 0 -1" />
+        <parent link="c36s_elbow_lower_shell_s_1" />
+        <child link="c09s_central_rotator_connector_s_1" />
+        <limit effort="1" velocity="1" lower="-1.5708" upper="1.5708" />
+    </joint>
+    <joint name="dof_middle_left_stretch" type="revolute">
+        <origin xyz="-0.0124013 -0.003 0.1" rpy="2.36119e-16 2.498e-16 -3.14159" />
+        <axis xyz="-1 0 0" />
+        <parent link="d01_l_palm_left" />
+        <child link="d52_finger_proximal_1" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+    </joint>
+    <joint name="dof_middle_left_stretch_dip" type="revolute">
+        <origin xyz="3.46945e-18 0.0009 0.031" rpy="1.89307e-17 8.32667e-17 -1.57302e-17" />
+        <axis xyz="-1 0 0" />
+        <parent link="d54_finger_distal_1" />
+        <child link="d55_finger_tip_1" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+        <mimic joint="dof_middle_left_stretch" multiplier="0.4444444444444444" offset="0" />
+    </joint>
+    <joint name="dof_middle_left_stretch_pip" type="revolute">
+        <origin xyz="-1.73472e-18 0.0009 0.036" rpy="9.46206e-17 -3.60822e-16 8.19254e-17" />
+        <axis xyz="-1 0 0" />
+        <parent link="d52_finger_proximal_1" />
+        <child link="d54_finger_distal_1" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+        <mimic joint="dof_middle_left_stretch" multiplier="0.7222222222222222" offset="0" />
+    </joint>
+    <joint name="dof_middle_right_stretch" type="revolute">
+        <origin xyz="0.0124013 -0.003 0.1" rpy="-1.11022e-16 -2.88989e-16 -3.14159" />
+        <axis xyz="-1 0 0" />
+        <parent link="d01_r_palm_right" />
+        <child link="d52_finger_proximal_6" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+    </joint>
+    <joint name="dof_middle_right_stretch_dip" type="revolute">
+        <origin xyz="3.46945e-18 0.0009 0.031" rpy="3.60822e-16 -2.02374e-16 -3.81639e-16" />
+        <axis xyz="-1 0 0" />
+        <parent link="d54_finger_distal_6" />
+        <child link="d55_finger_tip_6" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+        <mimic joint="dof_middle_right_stretch" multiplier="0.4444444444444444" offset="0" />
+    </joint>
+    <joint name="dof_middle_right_stretch_pip" type="revolute">
+        <origin xyz="-1.73472e-18 0.0009 0.036" rpy="8.32667e-17 3.94191e-16 1.04083e-16" />
+        <axis xyz="-1 0 0" />
+        <parent link="d52_finger_proximal_6" />
+        <child link="d54_finger_distal_6" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+        <mimic joint="dof_middle_right_stretch" multiplier="0.7222222222222222" offset="0" />
+    </joint>
+    <joint name="dof_pinky_left_stretch" type="revolute">
+        <origin xyz="0.0391541 -0.003 0.0856857" rpy="-2.81923e-16 -0.314159 -3.14159" />
+        <axis xyz="-1 0 0" />
+        <parent link="d01_l_palm_left" />
+        <child link="d52_finger_proximal" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+    </joint>
+    <joint name="dof_pinky_left_stretch_dip" type="revolute">
+        <origin xyz="0 0.0009 0.031" rpy="1.84245e-16 -7.49401e-16 -2.18626e-16" />
+        <axis xyz="-1 0 0" />
+        <parent link="d54_finger_distal" />
+        <child link="d55_finger_tip" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+        <mimic joint="dof_pinky_left_stretch" multiplier="0.4444444444444444" offset="0" />
+    </joint>
+    <joint name="dof_pinky_left_stretch_pip" type="revolute">
+        <origin xyz="2.77556e-17 0.0009 0.036" rpy="4.9182e-16 -1.66533e-16 -2.41916e-16" />
+        <axis xyz="-1 0 0" />
+        <parent link="d52_finger_proximal" />
+        <child link="d54_finger_distal" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+        <mimic joint="dof_pinky_left_stretch" multiplier="0.7222222222222222" offset="0" />
+    </joint>
+    <joint name="dof_pinky_right_stretch" type="revolute">
+        <origin xyz="-0.0391541 -0.003 0.0856857" rpy="-1.21666e-16 0.314159 -3.14159" />
+        <axis xyz="-1 0 0" />
+        <parent link="d01_r_palm_right" />
+        <child link="d52_finger_proximal_4" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+    </joint>
+    <joint name="dof_pinky_right_stretch_dip" type="revolute">
+        <origin xyz="-5.55112e-17 0.0009 0.031" rpy="2.65359e-16 -4.71845e-16 -1.24282e-16" />
+        <axis xyz="-1 0 0" />
+        <parent link="d54_finger_distal_4" />
+        <child link="d55_finger_tip_4" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+        <mimic joint="dof_pinky_right_stretch" multiplier="0.4444444444444444" offset="0" />
+    </joint>
+    <joint name="dof_pinky_right_stretch_pip" type="revolute">
+        <origin xyz="8.32667e-17 0.0009 0.036" rpy="-2.47311e-16 5.82867e-16 -2.85049e-16" />
+        <axis xyz="-1 0 0" />
+        <parent link="d52_finger_proximal_4" />
+        <child link="d54_finger_distal_4" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+        <mimic joint="dof_pinky_right_stretch" multiplier="0.7222222222222222" offset="0" />
+    </joint>
+    <joint name="dof_ring_left_stretch" type="revolute">
+        <origin xyz="0.0143516 -0.003 0.096355" rpy="-7.21777e-16 -0.174533 -3.14159" />
+        <axis xyz="-1 0 0" />
+        <parent link="d01_l_palm_left" />
+        <child link="d52_finger_proximal_2" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+    </joint>
+    <joint name="dof_ring_left_stretch_dip" type="revolute">
+        <origin xyz="0 0.0009 0.031" rpy="-7.9822e-17 3.46945e-16 2.22787e-16" />
+        <axis xyz="-1 0 0" />
+        <parent link="d54_finger_distal_2" />
+        <child link="d55_finger_tip_2" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+        <mimic joint="dof_ring_left_stretch" multiplier="0.4444444444444444" offset="0" />
+    </joint>
+    <joint name="dof_ring_left_stretch_pip" type="revolute">
+        <origin xyz="-1.38778e-17 0.0009 0.036" rpy="7.59705e-18 1.16573e-15 -9.37609e-17" />
+        <axis xyz="-1 0 0" />
+        <parent link="d52_finger_proximal_2" />
+        <child link="d54_finger_distal_2" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+        <mimic joint="dof_ring_left_stretch" multiplier="0.7222222222222222" offset="0" />
+    </joint>
+    <joint name="dof_ring_right_stretch" type="revolute">
+        <origin xyz="-0.0143516 -0.003 0.096355" rpy="-5.59984e-16 0.174533 -3.14159" />
+        <axis xyz="-1 0 0" />
+        <parent link="d01_r_palm_right" />
+        <child link="d52_finger_proximal_5" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+    </joint>
+    <joint name="dof_ring_right_stretch_dip" type="revolute">
+        <origin xyz="4.16334e-17 0.0009 0.031" rpy="1.14977e-16 7.77156e-16 6.76765e-17" />
+        <axis xyz="-1 0 0" />
+        <parent link="d54_finger_distal_5" />
+        <child link="d55_finger_tip_5" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+        <mimic joint="dof_ring_right_stretch" multiplier="0.4444444444444444" offset="0" />
+    </joint>
+    <joint name="dof_ring_right_stretch_pip" type="revolute">
+        <origin xyz="-1.38778e-17 0.0009 0.036" rpy="-1.97002e-17 -2.35922e-16 -2.27716e-16" />
+        <axis xyz="-1 0 0" />
+        <parent link="d52_finger_proximal_5" />
+        <child link="d54_finger_distal_5" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+        <mimic joint="dof_ring_right_stretch" multiplier="0.7222222222222222" offset="0" />
+    </joint>
+    <joint name="dof_shoulder_horizontal_left" type="revolute">
+        <origin xyz="0.065 -2.5473e-16 -0.0372" rpy="1.5708 7.15522e-15 4.41192e-15" />
+        <axis xyz="-0 -1 -0" />
+        <parent link="c64s_motor_axis_cap_inner_shoulder_s_1" />
+        <child link="c69s_inner_part_outer_shoulder_s" />
+        <limit effort="1" velocity="1" lower="0" upper="3.14159" />
+    </joint>
+    <joint name="dof_shoulder_horizontal_right" type="revolute">
+        <origin xyz="0.065 -1.09768e-16 -0.0372" rpy="1.5708 8.84856e-16 3.14159" />
+        <axis xyz="-0 1 -0" />
+        <parent link="c64s_motor_axis_cap_inner_shoulder_s" />
+        <child link="c69s_inner_part_outer_shoulder_s_1" />
+        <limit effort="1" velocity="1" lower="0" upper="3.14159" />
+    </joint>
+    <joint name="dof_shoulder_vertical_left" type="revolute">
+        <origin xyz="-3.27856e-17 0.161 -1.10167e-17" rpy="-1.5708 1.11022e-16 1.5708" />
+        <axis xyz="-1 -0 -0" />
+        <parent link="root" />
+        <child link="c64s_motor_axis_cap_inner_shoulder_s_1" />
+        <limit effort="1" velocity="1" lower="-3.55271e-15" upper="3.14159" />
+    </joint>
+    <joint name="dof_shoulder_vertical_right" type="revolute">
+        <origin xyz="4.9478e-17 -0.161 2.17386e-17" rpy="1.5708 -2.05391e-15 -1.5708" />
+        <axis xyz="1 -0 -0" />
+        <parent link="root" />
+        <child link="c64s_motor_axis_cap_inner_shoulder_s" />
+        <limit effort="1" velocity="1" lower="-3.55271e-15" upper="3.14159" />
+    </joint>
+    <joint name="dof_thumb_left_opposition" type="revolute">
+        <origin xyz="-0.0246013 -0.0018 0.0291072" rpy="-8.39204e-17 9.73221e-15 1.5674e-16" />
+        <axis xyz="-0.228571 0 0.973527" />
+        <parent link="d01_l_palm_left" />
+        <child link="d13_l_thumb_rotator_left" />
+        <limit effort="1" velocity="1" lower="0" upper="2.0944" />
+    </joint>
+    <joint name="dof_thumb_left_stretch" type="revolute">
+        <origin xyz="-0.025055 2.77556e-17 -0.00580543" rpy="1.63553 0.522691 -1.53845" />
+        <axis xyz="-1 0 0" />
+        <parent link="d13_l_thumb_rotator_left" />
+        <child link="d57_thumb_proximal" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+    </joint>
+    <joint name="dof_thumb_left_stretch_ip" type="revolute">
+        <origin xyz="5.55112e-17 0.0018 0.045" rpy="1.04083e-16 -4.16334e-17 -8.32667e-17" />
+        <axis xyz="-1 0 0" />
+        <parent link="d57_thumb_proximal" />
+        <child link="d58_thumb_tip" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+    </joint>
+    <joint name="dof_thumb_right_opposition" type="revolute">
+        <origin xyz="0.0246013 -0.0018 0.0291072" rpy="-1.73472e-16 -3.86542e-15 9.87725e-18" />
+        <axis xyz="-0.228571 0 -0.973527" />
+        <parent link="d01_r_palm_right" />
+        <child link="d13_r_thumb_rotator_right" />
+        <limit effort="1" velocity="1" lower="0" upper="2.0944" />
+    </joint>
+    <joint name="dof_thumb_right_stretch" type="revolute">
+        <origin xyz="0.025055 2.77556e-17 -0.00580543" rpy="1.63553 -0.522691 1.53845" />
+        <axis xyz="-1 0 0" />
+        <parent link="d13_r_thumb_rotator_right" />
+        <child link="d57_thumb_proximal_1" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+    </joint>
+    <joint name="dof_thumb_right_stretch_ip" type="revolute">
+        <origin xyz="-1.11022e-16 0.0018 0.045" rpy="-4.3715e-16 7.97973e-17 1.38778e-16" />
+        <axis xyz="-1 0 0" />
+        <parent link="d57_thumb_proximal_1" />
+        <child link="d58_thumb_tip_1" />
+        <limit effort="1" velocity="1" lower="0" upper="1.5708" />
+    </joint>
+    <joint name="dof_tilt_forward_motor" type="revolute">
+        <origin xyz="-0.0415 -0.048 0.026" rpy="-2.21867e-31 4.37906e-47 -2.46519e-32" />
+        <axis xyz="-1 -0 -0" />
+        <parent link="a71s_inner_part_s" />
+        <child link="a81_motor_shaft" />
+        <limit effort="1" velocity="1" lower="-0.785398" upper="0.785398" />
+    </joint>
+    <joint name="dof_turn_head_motor" type="revolute">
+        <origin xyz="-4.43971e-17 7.36724e-18 0.1415" rpy="-2.45717e-16 4.23693e-16 1.5708" />
+        <axis xyz="-0 -0 1" />
+        <parent link="root" />
+        <child link="a71s_inner_part_s" />
+        <limit effort="1" velocity="1" lower="-1.5708" upper="1.5708" />
+    </joint>
+    <joint name="dof_upper_arm_left_rotation" type="revolute">
+        <origin xyz="1.27274e-15 0.0372 -0.12615" rpy="-8.24462e-15 -4.979e-17 1.5708" />
+        <axis xyz="0 0 1" />
+        <parent link="c69s_inner_part_outer_shoulder_s" />
+        <child link="c10s_upper_central_rotator_connector_s" />
+        <limit effort="1" velocity="1" lower="-1.5708" upper="1.5708" />
+    </joint>
+    <joint name="dof_upper_arm_right_rotation" type="revolute">
+        <origin xyz="-1.56399e-18 0.0372 -0.12615" rpy="-1.12923e-16 1.87589e-17 1.5708" />
+        <axis xyz="0 0 -1" />
+        <parent link="c69s_inner_part_outer_shoulder_s_1" />
+        <child link="c10s_upper_central_rotator_connector_s_1" />
+        <limit effort="1" velocity="1" lower="-1.5708" upper="1.5708" />
+    </joint>
+    <joint name="dof_wrist_left" type="revolute">
+        <origin xyz="1.01603e-15 5.11984e-16 -0.1694" rpy="3.14159 -2.30679e-15 1.5708" />
+        <axis xyz="1 0 0" />
+        <parent link="c09s_central_rotator_connector_s" />
+        <child link="d01_l_palm_left" />
+        <limit effort="1" velocity="1" lower="-0.523599" upper="0.523599" />
+    </joint>
+    <joint name="dof_wrist_right" type="revolute">
+        <origin xyz="-9.11743e-16 -1.01317e-15 -0.1694" rpy="3.14159 -5.92717e-16 -1.5708" />
+        <axis xyz="1 0 0" />
+        <parent link="c09s_central_rotator_connector_s_1" />
+        <child link="d01_r_palm_right" />
+        <limit effort="1" velocity="1" lower="-0.523599" upper="0.523599" />
+    </joint>
 </robot>

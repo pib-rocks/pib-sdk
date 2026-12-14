@@ -58,14 +58,14 @@ def test_coerce_arm_side_normalises_strings():
 
 
 @pytest.mark.parametrize("definition", ARM_DEFINITIONS, ids=lambda d: d.name)
-def test_arm_joint_limits_match_urdf(definition):
-    """Limits come from the CAD control URDF (continuous joints use ±180° as revolute)."""
+def test_arm_joint_limits_match_native_export(definition):
+    """Limits come straight from the native export: shoulders 0..180, elbows 0..135."""
     lower_deg, upper_deg = get_chain_model(definition).joint_limits_deg
     np.testing.assert_allclose(
-        lower_deg, [-180.0, -90.0, -90.0, -67.5, -90.0, -180.0], atol=0.05
+        lower_deg, [0.0, 0.0, -90.0, 0.0, -90.0, -30.0], atol=0.01
     )
     np.testing.assert_allclose(
-        upper_deg, [180.0, 90.0, 90.0, 67.5, 90.0, 180.0], atol=0.05
+        upper_deg, [180.0, 180.0, 90.0, 135.0, 90.0, 30.0], atol=0.01
     )
 
 
@@ -152,9 +152,9 @@ def _axis_invariants(chain) -> list[tuple[float, float]]:
 def test_arm_chains_are_mirror_symmetric():
     """Both arms must keep identical axis geometry - nothing may rotate them per side.
 
-    Guards the revert of the PR-2055 interim axis correction, which aligned each forearm
-    axis to "own joint origin -> wrist joint origin", introduced gauge dependence and left
-    the arms 28.4 mm apart in the elbow-to-forearm axis distance.
+    The load path only aligns the root frame, so the arms stay exact mirrors: the same
+    consecutive-axis angles and axis-to-axis distances on both sides. A per-side axis
+    correction would break that symmetry, which is why none is applied.
     """
     left = _axis_invariants(get_arm_model(ArmSide.LEFT))
     right = _axis_invariants(get_arm_model(ArmSide.RIGHT))
@@ -165,13 +165,13 @@ def test_arm_chains_are_mirror_symmetric():
         assert left_distance == pytest.approx(right_distance, abs=0.1)
 
 
-def test_camera_frame_correction_applied_once_per_cached_model():
-    """Building the head chain twice must not double-apply CAMERA_FRAME_CORRECTION."""
+def test_base_frame_alignment_applied_once_per_cached_model():
+    """Building the head chain twice must not double-apply BASE_FRAME_ALIGNMENT."""
     first = get_head_model()
     second = get_head_model()
     assert first is second
 
-    def camera_orientation(chain):
+    def head_orientation(chain):
         data = chain.create_data()
         q = pin.neutral(chain.model)
         pin.forwardKinematics(chain.model, data, q)
@@ -179,11 +179,17 @@ def test_camera_frame_correction_applied_once_per_cached_model():
         return data.oMf[chain.tip_frame_id].rotation.copy()
 
     np.testing.assert_allclose(
-        camera_orientation(first), camera_orientation(second), atol=1e-12
+        head_orientation(first), head_orientation(second), atol=1e-12
     )
     np.testing.assert_allclose(
-        camera_orientation(first), camera_pose().rotation, atol=1e-12
+        head_orientation(first), camera_pose().rotation, atol=1e-12
     )
+
+
+def test_head_tip_is_the_native_tilt_shaft():
+    """The native export has no camera link; the head chain must end at the shaft."""
+    assert HEAD.tip_frame == "a81_motor_shaft"
+    assert HEAD.urdf_joint_names == ("dof_turn_head_motor", "dof_tilt_forward_motor")
 
 
 def test_set_urdf_path_switches_the_source(tmp_path):

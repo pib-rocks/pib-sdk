@@ -1,23 +1,42 @@
-"""Kinematic models of the pib robot, built with Pinocchio from the official URDF.
+"""Kinematic models of the pib robot, built with Pinocchio from the native URDF export.
 
 Pinocchio (https://github.com/stack-of-tasks/pinocchio) is the kinematics
 backend; it replaces the unmaintained Robotics Toolbox. The robot geometry
-comes from pib's official V3 URDF, which ships with the package as
+comes from pib's native ``pib_5s`` export, which ships with the package as
 ``data/pib_model.urdf`` -- there are no hand-maintained Denavit-Hartenberg tables
 any more.
 
-The full-body URDF (36 revolute joints) is loaded once and then *reduced* to
-the kinematic chain of interest -- an arm or the head -- by locking every other
-joint at zero. Each chain is described by a :class:`ChainDefinition` that names
-its URDF joints (base to tip), the pib motor driving each joint, and the URDF
-frame used as the chain's tip (end-effector).
+The full-body URDF (45 links, 44 revolute joints) is loaded once and then
+*reduced* to the kinematic chain of interest -- an arm or the head -- by locking
+every other joint at zero. Each chain is described by a
+:class:`ChainDefinition` that names its URDF joints (base to tip), the pib motor
+driving each joint, and the URDF frame used as the chain's tip (end-effector).
 
-Units
------
+Only the 26 driven joints are named in the API; the 18 finger followers stay in
+the model but belong to no chain, so they are locked at zero like every other
+joint outside the chain. Every joint is named ``dof_*`` in the export.
+
+Zero pose
+---------
+Native zero is arms down, elbows straight, palms inward and fingers open. The
+shoulders bend from 0 to 180 degrees, the elbows from 0 to 135 degrees, the
+wrists travel +-30 degrees, the finger joints 0 to 90 degrees, the head pan
++-90 degrees and the head tilt +-45 degrees; the loaded model carries those
+limits, so IK solutions are always inside them.
+
+Units and frames
+----------------
 URDF lengths are metres, but the public pib-sdk API keeps the previous SDK's
-conventions: **millimetres** for positions and **degrees** for joint angles.
+conventions: **millimetres** for positions and **radians** for joint angles.
 Loaded models are therefore scaled once from metres to millimetres; angles are
 converted at the API boundary in :mod:`pib_sdk.kinematics`.
+
+The export's root frame is already REP-103 (``+X`` forward, ``+Y`` the robot's
+left, ``+Z`` up). The published base frame of this SDK is that frame turned by
+``-90`` degrees about ``Z`` (``+X`` the robot's left, ``-Y`` forward, ``+Z`` up),
+which is what :func:`pib_sdk.kinematics.to_rep103` maps from; the alignment is
+applied once at load. Its origin is the export's ``root`` link, i.e. the
+shoulder axis plane.
 
 Using a different URDF
 ----------------------
@@ -29,7 +48,6 @@ Point the loader at another file with :func:`set_urdf_path` or the
 from __future__ import annotations
 
 import os
-import xml.etree.ElementTree as ElementTree
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import Enum
@@ -43,8 +61,17 @@ MILLIMETRES_PER_METRE = 1000.0
 
 _URDF_PATH_ENVIRONMENT_VARIABLE = "PIB_URDF_PATH"
 
-# pib's official V3 URDF, bundled with the package.
+# pib's native export, bundled with the package.
 DEFAULT_URDF_PATH = Path(__file__).resolve().parent / "data" / "pib_model.urdf"
+
+# Rotation that turns the export's REP-103 root frame (``+X`` forward, ``+Y`` left)
+# into the SDK's published base frame (``+X`` left, ``-Y`` forward). Both are ``+Z``
+# up, so a single yaw is enough. This is the "model frame" that
+# ``kinematics.to_rep103`` converts from.
+BASE_FRAME_ALIGNMENT = pin.SE3(pin.utils.rotate("z", -np.pi / 2.0), np.zeros(3))
+
+# Link of the export whose origin is the published base frame origin.
+BASE_FRAME_LINK = "root"
 
 
 class ArmSide(str, Enum):
@@ -158,19 +185,19 @@ class ChainModel:
 # --------------------------------------------------------------------------- #
 # Chain definitions                                                            #
 # --------------------------------------------------------------------------- #
-# In the URDF's zero configuration both arms point straight out to the sides
-# (pib's motor zero pose), so URDF joint angles line up with the degrees sent
-# to the motors by pib_sdk.control. The "observe" and "rest" postures are
-# carried over from the previous SDK releases.
+# The export's zero pose is the robot's native zero: arms down along the body,
+# elbows straight, forearms neutral, wrists centred. Shoulder and elbow angles
+# therefore grow away from zero only, while the wrist and the head travel to
+# both sides. Named postures below stay inside those native limits.
 RIGHT_ARM = ChainDefinition(
     name="right_arm",
     urdf_joint_names=(
-        "shoulder_vertical_right",
-        "shoulder_horizontal_right",
-        "upper_arm_right",
-        "elbow_right",
-        "forearm_right",
-        "wrist_right",
+        "dof_shoulder_vertical_right",
+        "dof_shoulder_horizontal_right",
+        "dof_upper_arm_right_rotation",
+        "dof_elbow_right",
+        "dof_lower_arm_right_rotation",
+        "dof_wrist_right",
     ),
     motor_names=(
         "shoulder_vertical_right",
@@ -180,23 +207,23 @@ RIGHT_ARM = ChainDefinition(
         "lower_arm_right_rotation",
         "wrist_right",
     ),
-    tip_frame="urdf_palm_right",
+    tip_frame="d01_r_palm_right",
     named_configurations_deg={
         "zero": (0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
-        "observe": (40.0, -90.0, -30.0, 40.0, -90.0, 0.0),
-        "rest": (90.0, -90.0, 0.0, -40.0, 0.0, 0.0),
+        "observe": (70.0, 10.0, 0.0, 60.0, 0.0, 0.0),
+        "rest": (8.0, 0.0, 0.0, 12.0, 0.0, 0.0),
     },
 )
 
 LEFT_ARM = ChainDefinition(
     name="left_arm",
     urdf_joint_names=(
-        "shoulder_vertical_left",
-        "shoulder_horizontal_left",
-        "upper_arm_left",
-        "elbow_left",
-        "forearm_left",
-        "wrist_left",
+        "dof_shoulder_vertical_left",
+        "dof_shoulder_horizontal_left",
+        "dof_upper_arm_left_rotation",
+        "dof_elbow_left",
+        "dof_lower_arm_left_rotation",
+        "dof_wrist_left",
     ),
     motor_names=(
         "shoulder_vertical_left",
@@ -206,19 +233,22 @@ LEFT_ARM = ChainDefinition(
         "lower_arm_left_rotation",
         "wrist_left",
     ),
-    tip_frame="urdf_palm_left",
+    tip_frame="d01_l_palm_left",
     named_configurations_deg={
         "zero": (0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
-        "observe": (-40.0, 90.0, 30.0, 40.0, 90.0, 0.0),
-        "rest": (-90.0, 90.0, 0.0, -40.0, 0.0, 0.0),
+        "observe": (70.0, 10.0, 0.0, 60.0, 0.0, 0.0),
+        "rest": (8.0, 0.0, 0.0, 12.0, 0.0, 0.0),
     },
 )
 
+# The head chain ends at the tilt motor's output shaft. The export has no camera
+# link (the camera is not part of the native kinematic tree), so the head pose and
+# the legacy camera helpers both report this shaft frame.
 HEAD = ChainDefinition(
     name="head",
-    urdf_joint_names=("head_horizontal", "head_vertical"),
+    urdf_joint_names=("dof_turn_head_motor", "dof_tilt_forward_motor"),
     motor_names=("turn_head_motor", "tilt_forward_motor"),
-    tip_frame="urdf_camera_link",
+    tip_frame="a81_motor_shaft",
     named_configurations_deg={"zero": (0.0, 0.0)},
 )
 
@@ -226,16 +256,6 @@ _ARM_DEFINITIONS: dict[ArmSide, ChainDefinition] = {
     ArmSide.RIGHT: RIGHT_ARM,
     ArmSide.LEFT: LEFT_ARM,
 }
-
-# Onshape export defect (PR-2045): at zero head pose the camera link frame maps
-# optical axis (+Z) to about +Y in the model base while the camera sits on -Y
-# (robot front), so the raw URDF aims at the body (measured optical axis
-# (0, +1, 0), camera at (-12.7, -82.8, 998.8) mm, angle to the body axis
-# 8.5° with cos +0.989). Rotate 180° about the camera +Y (down) axis so +Z
-# points outward; det stays +1. Remove when PR-2045 lands.
-_CAMERA_LINK_FRAME = "urdf_camera_link"
-CAMERA_FRAME_CORRECTION = pin.SE3(pin.utils.rotate("y", np.pi), np.zeros(3))
-
 
 _FULL_MODEL_CACHE: dict[Path, pin.Model] = {}
 _CHAIN_MODEL_CACHE: dict[tuple[str, Path], ChainModel] = {}
@@ -259,38 +279,38 @@ def _resolve_urdf_path(urdf_path: str | Path | None) -> Path:
     ).resolve()
 
 
-def _parse_urdf_xyz(attribute: str | None) -> np.ndarray:
-    if not attribute:
-        return np.zeros(3)
-    return np.array([float(value) for value in attribute.split()], dtype=float)
-
-
 def _build_model_from_urdf_path(path: Path) -> pin.Model:
-    """Load the model from ``path``; the export's joint axes are used unchanged.
-
-    Measured on the bundled URDF: every pair of consecutive joint axes is mutually
-    perpendicular (90.00 deg) and the left and right arms match exactly (delta 0.00 deg
-    and 0.00 mm), so there is no axis to correct. An earlier load-time forearm axis
-    "correction" rested on a gauge-dependent measurement and broke that symmetry; it was
-    reverted (see PR-2055).
-    """
+    """Load the model from ``path``; the export's joint axes are used unchanged."""
     return pin.buildModelFromUrdf(str(path))
 
 
-def _apply_camera_frame_correction(model: pin.Model) -> None:
-    """Apply :data:`CAMERA_FRAME_CORRECTION` to the bundled camera link frame once."""
-    if not model.existFrame(_CAMERA_LINK_FRAME):
+def _apply_base_frame_alignment(model: pin.Model) -> None:
+    """Turn the export's REP-103 root frame into the SDK's published base frame once.
+
+    Only the joints and frames attached directly to the universe frame carry the
+    root placement, so rotating those is equivalent to prepending
+    :data:`BASE_FRAME_ALIGNMENT` to the whole tree. A URDF without the expected
+    root link is loaded as-is.
+    """
+    if not model.existFrame(BASE_FRAME_LINK):
         return
-    frame_id = model.getFrameId(_CAMERA_LINK_FRAME)
-    frame = model.frames[frame_id]
-    model.frames[frame_id] = frame.__class__(
-        frame.name,
-        frame.parentJoint,
-        frame.parentFrame,
-        frame.placement * CAMERA_FRAME_CORRECTION,
-        frame.type,
-        frame.inertia,
-    )
+    root_joint_ids = {
+        joint_id for joint_id in range(1, model.njoints) if model.parents[joint_id] == 0
+    }
+    for joint_id in root_joint_ids:
+        model.jointPlacements[joint_id] = (
+            BASE_FRAME_ALIGNMENT * model.jointPlacements[joint_id]
+        )
+    for index, frame in enumerate(model.frames):
+        if frame.parentJoint == 0:
+            model.frames[index] = frame.__class__(
+                frame.name,
+                frame.parentJoint,
+                frame.parentFrame,
+                BASE_FRAME_ALIGNMENT * frame.placement,
+                frame.type,
+                frame.inertia,
+            )
 
 
 def _load_full_model(path: Path) -> pin.Model:
@@ -303,7 +323,7 @@ def _load_full_model(path: Path) -> pin.Model:
                 f"{_URDF_PATH_ENVIRONMENT_VARIABLE} environment variable to point at another file."
             )
         model = _build_model_from_urdf_path(path)
-        _apply_camera_frame_correction(model)
+        _apply_base_frame_alignment(model)
         _FULL_MODEL_CACHE[path] = model
     return _FULL_MODEL_CACHE[path]
 
@@ -448,7 +468,7 @@ def _chain_joint_axes(chain: ChainModel) -> list[tuple[str, np.ndarray, np.ndarr
 
 
 def get_head_model() -> ChainModel:
-    """Return the (cached) :class:`ChainModel` for the head (camera chain)."""
+    """Return the (cached) :class:`ChainModel` for the head chain."""
     return get_chain_model(HEAD)
 
 
@@ -456,8 +476,11 @@ if __name__ == "__main__":
     for chain_definition in (RIGHT_ARM, LEFT_ARM, HEAD):
         chain = get_chain_model(chain_definition)
         lower_deg, upper_deg = chain.joint_limits_deg
-        print(f"{chain.definition.name}: {chain.degrees_of_freedom} DOF")
+        print(
+            f"{chain.definition.name}: {chain.degrees_of_freedom} DOF "
+            f"(tip {chain.definition.tip_frame})"
+        )
         for joint, motor, low, high in zip(
             chain.joint_names, chain.motor_names, lower_deg, upper_deg
         ):
-            print(f"  {joint:28s} -> motor {motor:28s} [{low:6.1f}, {high:6.1f}] deg")
+            print(f"  {joint:32s} -> motor {motor:28s} [{low:6.1f}, {high:6.1f}] deg")

@@ -1,4 +1,4 @@
-"""Tests for pib_sdk.kinematics on the bundled pib V3 URDF."""
+"""Tests for pib_sdk.kinematics on the bundled native pib_5s URDF."""
 
 import numpy as np
 import pytest
@@ -19,16 +19,14 @@ from pib_sdk.robot_model import ArmSide
 
 SIDES = [ArmSide.RIGHT, ArmSide.LEFT]
 
-# Zero-configuration palm positions (mm), matched to the CAD control model
-# (see tests/test_cad_model_consistency.py). At motor zero both arms point
-# outward to the robot's sides in the CAD base frame.
-# Palm positions at the motor zero pose (mm), matched to the CAD control model
-# (see tests/test_cad_model_consistency.py and tools/generate_control_urdf.py).
+# Palm positions at native zero (mm), measured from the bundled URDF. Native zero is
+# arms-down: palms beside the hips, below the shoulder axis at the model origin.
 ZERO_POSE_PALM_MM = {
-    ArmSide.RIGHT: np.array([-609.130, 106.200, 731.742]),
-    ArmSide.LEFT: np.array([509.173, 105.801, 711.842]),
+    ArmSide.RIGHT: np.array([-225.9987, 0.0002, -460.4500]),
+    ArmSide.LEFT: np.array([226.0001, 0.0002, -460.4500]),
 }
-ZERO_POSE_CAMERA_MM = np.array([-162.900, 59.268, 615.000])
+# Head tip is the tilt motor's output shaft; the native export has no camera link.
+ZERO_POSE_HEAD_MM = np.array([-41.4998, -48.0002, 167.5000])
 
 
 def _interior_configurations(arm: ArmKinematics, count: int, rng) -> list:
@@ -107,7 +105,7 @@ def test_ik_unreachable_target_raises():
 
 def test_ik_mask_constrains_selected_components_only():
     arm = ArmKinematics(ArmSide.RIGHT)
-    target_xy = [-450.0, 80.0]
+    target_xy = [0.0, -300.0]
     solution_deg = arm.inverse_deg(xyz=[target_xy[0], target_xy[1], 0.0], mask=[1, 1, 0, 0, 0, 0])
     reached = arm.forward_deg(solution_deg).translation
     assert abs(reached[0] - target_xy[0]) < 1e-2
@@ -117,12 +115,12 @@ def test_ik_mask_constrains_selected_components_only():
 
 def test_ik_rejects_malformed_mask():
     with pytest.raises(ValueError, match="6 elements"):
-        ik_deg(ArmSide.RIGHT, xyz=[-400, 100, 900], mask=[1, 1, 1])
+        ik_deg(ArmSide.RIGHT, xyz=[0, -300, 0], mask=[1, 1, 1])
 
 
 def test_ik_uses_the_initial_guess():
     arm = ArmKinematics(ArmSide.RIGHT)
-    q_deg = np.array([20.0, -30.0, 10.0, 25.0, -40.0, 5.0])
+    q_deg = np.array([70.0, 20.0, 10.0, 40.0, -20.0, 5.0])
     target = arm.forward_deg(q_deg)
     solution_deg = arm.inverse_deg(
         xyz=target.translation,
@@ -151,13 +149,13 @@ def test_pose_from_xyz_rpy_validates_shape():
 
 
 # --------------------------------------------------------------------------- #
-# Head and camera                                                              #
+# Head                                                                         #
 # --------------------------------------------------------------------------- #
 def test_camera_pose_zero_regression():
-    np.testing.assert_allclose(camera_pose().translation, ZERO_POSE_CAMERA_MM, atol=1e-2)
+    np.testing.assert_allclose(camera_pose().translation, ZERO_POSE_HEAD_MM, atol=1e-2)
 
 
-def test_camera_pose_pan_moves_the_camera():
+def test_camera_pose_pan_moves_the_head():
     at_zero = camera_pose().translation
     panned = camera_pose(pan_deg=45.0).translation
     assert np.linalg.norm(panned - at_zero) > 10.0
@@ -183,7 +181,7 @@ def test_legacy_fk_class_matches_new_api():
 
 def test_legacy_ik_class_solves_with_old_signature():
     arm = ArmKinematics(ArmSide.RIGHT)
-    target = arm.forward_deg([10, -20, 5, 30, -10, 0])
+    target = arm.forward_deg([70, 20, 10, 40, -20, 0])
     solution_deg = IK("right").solve_deg(xyz=target.translation, tol=1e-4, max_steps=200)
     reached = arm.forward_deg(solution_deg)
     assert np.linalg.norm(reached.translation - target.translation) < 1e-2

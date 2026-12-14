@@ -13,7 +13,8 @@ import pytest
 
 from pib_sdk.kinematics import ChainKinematics
 from pib_sdk.robot_model import (
-    CAMERA_FRAME_CORRECTION,
+    BASE_FRAME_ALIGNMENT,
+    BASE_FRAME_LINK,
     DEFAULT_URDF_PATH,
     HEAD,
     LEFT_ARM,
@@ -85,7 +86,7 @@ class UrdfReferenceKinematics:
                 "axis": np.array(axis),
             }
 
-    def _chain_to(self, tip_link: str, root_link: str = "base_link"):
+    def _chain_to(self, tip_link: str, root_link: str = BASE_FRAME_LINK):
         chain, link = [], tip_link
         while link != root_link:
             joint = self._joint_by_child_link[link]
@@ -94,7 +95,7 @@ class UrdfReferenceKinematics:
         return list(reversed(chain))
 
     def tip_pose(self, tip_link: str, angles_by_joint_name) -> np.ndarray:
-        """Homogeneous base->tip transform (metres) for the given joint angles."""
+        """Homogeneous root->tip transform (metres) for the given joint angles."""
         transform = np.eye(4)
         for joint in self._chain_to(tip_link):
             transform = transform @ joint["origin"]
@@ -127,10 +128,9 @@ def test_forward_kinematics_matches_independent_reference(definition, reference)
         expected = reference.tip_pose(
             definition.tip_frame, dict(zip(definition.urdf_joint_names, q_rad))
         )
+        # The loader turns the export's REP-103 root frame into the SDK base frame.
+        expected = BASE_FRAME_ALIGNMENT.homogeneous @ expected
         expected_translation_mm = expected[:3, 3] * MILLIMETRES_PER_METRE
 
         np.testing.assert_allclose(pose.translation, expected_translation_mm, atol=1e-9)
-        expected_rotation = expected[:3, :3]
-        if definition.name == HEAD.name:
-            expected_rotation = expected_rotation @ CAMERA_FRAME_CORRECTION.rotation
-        np.testing.assert_allclose(pose.rotation, expected_rotation, atol=1e-12)
+        np.testing.assert_allclose(pose.rotation, expected[:3, :3], atol=1e-12)

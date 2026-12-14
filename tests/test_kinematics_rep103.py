@@ -5,7 +5,7 @@ import pinocchio as pin
 import pytest
 
 from pib_sdk.kinematics import from_rep103, to_rep103
-from pib_sdk.robot_model import ArmSide, get_arm_model, get_head_model
+from pib_sdk.robot_model import ArmSide, get_arm_model
 
 MODEL_FORWARD = np.array([0.0, -1.0, 0.0])
 MODEL_LEFT = np.array([1.0, 0.0, 0.0])
@@ -32,9 +32,9 @@ def _effective_rotation_axes_at_zero(chain) -> dict[str, np.ndarray]:
 @pytest.mark.parametrize(
     "point",
     [
-        np.array([626.2, 27.5, 994.5]),
-        np.array([0.0, -82.8, 998.8]),
-        np.array([-400.0, 100.0, 900.0]),
+        np.array([226.0, 0.0, -460.5]),
+        np.array([-41.5, -48.0, 167.5]),
+        np.array([0.0, -300.0, 0.0]),
     ],
 )
 def test_to_from_rep103_point_roundtrip(point):
@@ -63,8 +63,13 @@ def test_effective_joint_axes_not_all_world_z():
     """URDF ``axis`` tags are local; composed transforms tilt several joints."""
     left_axes = _effective_rotation_axes_at_zero(get_arm_model(ArmSide.LEFT))
     np.testing.assert_allclose(
-        left_axes["elbow_left"], np.array([0.0, -1.0, 0.0]), atol=1e-4
+        left_axes["dof_elbow_left"], np.array([-1.0, 0.0, 0.0]), atol=1e-4
     )
-    # The forearm roll axis is perpendicular to the wrist bend axis in the export, which
-    # is what a roll about the forearm requires; the earlier reading that it was ~11 deg
-    # off came from a gauge-dependent point pair and was withdrawn (PR-2055).
+    np.testing.assert_allclose(
+        left_axes["dof_shoulder_horizontal_left"], np.array([0.0, -1.0, 0.0]), atol=1e-4
+    )
+    # The forearm roll axis is the arm's long axis and the wrist bend is perpendicular to
+    # it, which is what a roll plus a bend requires.
+    np.testing.assert_allclose(
+        left_axes["dof_upper_arm_left_rotation"], np.array([0.0, 0.0, 1.0]), atol=1e-4
+    )

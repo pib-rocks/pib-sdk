@@ -4,13 +4,20 @@ Joint angles in **radians** are the canonical unit throughout this module;
 use the ``*_deg`` wrappers when you have degrees. Positions remain in
 **millimetres**.
 
+The geometry comes from the bundled native ``pib_5s`` export. Its zero pose is
+the robot's native zero (arms down, elbows straight, palms inward), so the
+shoulders and the elbows only travel away from zero; the wrist and the head move
+to both sides. The loaded models enforce those limits, so every IK solution this
+module returns is commandable as-is.
+
 Public entry points:
 
 * :func:`fk` / :func:`ik` -- one-call forward and inverse kinematics for an arm.
 * :func:`get_hand_position_xyz` -- hand-tip XYZ from commanded arm joint positions.
 * :class:`ArmKinematics` / :class:`HeadKinematics` -- reusable solvers holding a
   single Pinocchio buffer.
-* :func:`camera_pose` -- pose of the head camera for a given pan/tilt.
+* :func:`camera_pose` -- pose of the head for a given pan/tilt (the export carries
+  no camera link, so this is the tilt shaft frame).
 * :class:`FK` / :class:`IK` -- drop-in classes matching the previous SDK.
 
 Each angle-taking function has a ``*_deg`` sibling that converts degrees to
@@ -168,15 +175,15 @@ def to_rep103(value: pin.SE3 | Sequence[float]) -> pin.SE3 | np.ndarray:
 
     Example
     -------
-    A point on the left palm at zero configuration is
-    ``(626.2, 27.5, 994.5)`` mm in the model frame::
+    The left palm at zero configuration is ``(226.0, 0.0, -460.5)`` mm in the
+    model frame::
 
         >>> import numpy as np
         >>> from pib_sdk.kinematics import pose_from_xyz_rpy, to_rep103
-        >>> model_pose = pose_from_xyz_rpy([626.2, 27.5, 994.5])
+        >>> model_pose = pose_from_xyz_rpy([226.0, 0.0, -460.5])
         >>> rep_pose = to_rep103(model_pose)
         >>> np.round(rep_pose.translation, 1)
-        array([-27.5, 626.2, 994.5])
+        array([   0. ,  226. , -460.5])
 
     See :func:`from_rep103` for the inverse map.
     """
@@ -640,7 +647,7 @@ class ArmKinematics(ChainKinematics):
     >>> import numpy as np
     >>> arm = ArmKinematics("right")
     >>> pose = arm.forward([0, np.deg2rad(45), 0, 0, np.deg2rad(90), 0])
-    >>> joints_rad = arm.inverse(xyz=[-400, 100, 900])
+    >>> joints_rad = arm.inverse(xyz=[0, -300, 0])
     """
 
     def __init__(self, side: ArmSide | str = ArmSide.RIGHT):
@@ -648,22 +655,22 @@ class ArmKinematics(ChainKinematics):
 
 
 class HeadKinematics(ChainKinematics):
-    """Forward kinematics of pib's head; the tip frame is the camera link."""
+    """Forward kinematics of pib's head; the tip frame is the tilt output shaft."""
 
     def __init__(self) -> None:
         super().__init__(get_head_model())
 
     def camera_pose(self, pan_rad: float = 0.0, tilt_rad: float = 0.0) -> pin.SE3:
-        """Pose of the camera frame in the base frame for a given head posture (rad).
+        """Pose of the head frame in the base frame for a given head posture (rad).
 
-        The orientation includes :data:`~pib_sdk.robot_model.CAMERA_FRAME_CORRECTION`
-        (180° about camera +Y) applied when the URDF is loaded, so optical +Z
-        points away from the body until the Onshape export is fixed (PR-2045).
+        The native export carries no camera link, so the returned frame is the
+        tilt motor's output shaft (:data:`~pib_sdk.robot_model.HEAD`); it is the
+        rigid mount a camera would be attached to.
         """
         return self.forward([pan_rad, tilt_rad])
 
     def camera_pose_deg(self, pan_deg: float = 0.0, tilt_deg: float = 0.0) -> pin.SE3:
-        """Pose of the camera frame for pan/tilt in degrees."""
+        """Pose of the head frame for pan/tilt in degrees."""
         return self.camera_pose(np.deg2rad(pan_deg), np.deg2rad(tilt_deg))
 
 
@@ -764,7 +771,7 @@ def ik(
 
     Example
     -------
-    >>> q_rad = ik("left", xyz=[400, 100, 900])
+    >>> q_rad = ik("left", xyz=[0, -300, 0])
 
     Keyword options are forwarded to :meth:`ChainKinematics.inverse`
     (``initial_guess_rad``, ``tolerance``, ``max_iterations``, ``mask``,
@@ -791,11 +798,10 @@ def camera_pose(
     pan_deg: float | None = None,
     tilt_deg: float | None = None,
 ) -> pin.SE3:
-    """Pose of the head camera in the base frame (translation in mm, angles in rad).
+    """Pose of the head frame in the base frame (translation in mm, angles in rad).
 
-    The returned pose uses the corrected camera link frame (see
-    :data:`~pib_sdk.robot_model.CAMERA_FRAME_CORRECTION`); this layer is
-    temporary until PR-2045 fixes the bundled URDF export.
+    The native export carries no camera link, so the returned frame is the tilt
+    motor's output shaft -- the rigid mount a camera sits on.
 
     Legacy callers may pass ``pan_deg`` / ``tilt_deg`` instead of radian arguments.
 

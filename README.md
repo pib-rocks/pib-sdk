@@ -144,7 +144,7 @@ pip install pib-sdk
 from pib_sdk import fk, ik
 
 # Inverse kinematics: target position in millimetres -> joint angles in radians
-q_rad = ik("right", xyz=[-400, 100, 900])
+q_rad = ik("right", xyz=[0, -300, 0])
 print("IK angles:", q_rad)
 
 # Forward kinematics: joint angles in radians -> end-effector pose
@@ -181,12 +181,12 @@ The IK joint order matches the `right_arm` / `left_arm` motor groups exactly, so
 the result feeds straight into `Write.move`:
 
 ```python
-from pib_sdk import Write, ik, right_arm
+from pib_sdk import Write, ik_deg, right_arm
 
-q_deg = ik("right", xyz=[-400, 100, 900])
+q_deg = ik_deg("right", xyz=[0, -300, 0])
 
 with Write(host="pib.local") as w:   # rosbridge on the robot (constructor default: localhost)
-    w.move(right_arm, *q_deg)        # one angle per joint, in order
+    w.move_deg(right_arm, *q_deg)    # one angle per joint, in order
 ```
 
 ### Motor control
@@ -215,16 +215,17 @@ with Speak(host="localhost") as sp:
     sp.say("guten Tag", voice="Hannah")  # preset -> Female / German
 ```
 
-### Head camera pose (kinematics)
+### Head pose (kinematics)
 
 ```python
 from pib_sdk import camera_pose
 
-pose = camera_pose(pan_deg=30, tilt_deg=-10)     # camera pose in the base frame (mm)
+pose = camera_pose(pan_deg=30, tilt_deg=-10)     # head pose in the base frame (mm)
 ```
 
-This is forward kinematics for the head/camera frame — not to be confused
-with `pib_sdk.features.camera`, which fetches an actual JPEG snapshot; see
+This is forward kinematics for the head — the tilt motor's output shaft, which is
+where the camera mounts; the native kinematic export carries no camera link. Not to
+be confused with `pib_sdk.features.camera`, which fetches an actual JPEG snapshot; see
 [docs/REFERENCE.md](docs/REFERENCE.md#pib_sdkfeaturescamera).
 
 ### Everything else: one configured bundle
@@ -269,32 +270,35 @@ For guided workflows, continue with **[docs/TUTORIALS.md](docs/TUTORIALS.md)**.
 
 ## Joint ↔ motor names
 
-The URDF and the motor firmware use slightly different names for a few joints.
-The SDK keeps both: kinematics is expressed in URDF joint order, and each chain
-also carries the matching **motor** name so IK output lines up with
-`Write.move`. You normally never need this table — it's here for reference.
+The URDF and the motor firmware use slightly different names. Every joint in the
+bundled export is a `dof_*` joint; the SDK keeps both names: kinematics is
+expressed in URDF joint order, and each chain also carries the matching **motor**
+name so IK output lines up with `Write.move`. You normally never need this table —
+it's here for reference.
 
 | Chain | URDF joint | pib motor | Limits (°) |
 |-------|------------|-----------|------------|
-| right_arm | `shoulder_vertical_right` | `shoulder_vertical_right` | −90 … 90 |
-| right_arm | `shoulder_horizontal_right` | `shoulder_horizontal_right` | −90 … 90 |
-| right_arm | `upper_arm_right` | `upper_arm_right_rotation` | −90 … 90 |
-| right_arm | `elbow_right` | `elbow_right` | −45 … 90 |
-| right_arm | `forearm_right` | `lower_arm_right_rotation` | −90 … 90 |
-| right_arm | `wrist_right` | `wrist_right` | −30 … 30 |
-| head | `head_horizontal` | `turn_head_motor` | −90 … 90 |
-| head | `head_vertical` | `tilt_forward_motor` | −45 … 70 |
+| right_arm | `dof_shoulder_vertical_right` | `shoulder_vertical_right` | 0 … 180 |
+| right_arm | `dof_shoulder_horizontal_right` | `shoulder_horizontal_right` | 0 … 180 |
+| right_arm | `dof_upper_arm_right_rotation` | `upper_arm_right_rotation` | −90 … 90 |
+| right_arm | `dof_elbow_right` | `elbow_right` | 0 … 135 |
+| right_arm | `dof_lower_arm_right_rotation` | `lower_arm_right_rotation` | −90 … 90 |
+| right_arm | `dof_wrist_right` | `wrist_right` | −30 … 30 |
+| head | `dof_turn_head_motor` | `turn_head_motor` | −90 … 90 |
+| head | `dof_tilt_forward_motor` | `tilt_forward_motor` | −45 … 45 |
 
-The left arm mirrors the right. Inspect any chain yourself:
+The left arm uses the same pattern with `_left` names and the same limits. Arms
+and head are the chains the SDK models; the 18 finger followers in the export are
+not part of any chain and stay locked at zero. Inspect any chain yourself:
 
 ```bash
 python -m pib_sdk.robot_model
 ```
 
-> **Hardware sign check.** The URDF's zero pose has both arms pointing straight
-> out to the sides, matching pib's motor zero. Joint directions in the URDF
-> follow the URDF's axis conventions; if a real motor turns opposite to the
-> model on your unit, flip it with the motor's `invert` setting
+> **Hardware sign check.** Native zero has both arms hanging down along the body,
+> elbows straight and palms inward, matching pib's motor zero. Joint directions in
+> the URDF follow the export's axis conventions; if a real motor turns opposite to
+> the model on your unit, flip it with the motor's `invert` setting
 > (`w.set("<motor>", invert=True)`) rather than negating angles in your code.
 > Verify one joint at a time on first bring-up.
 
@@ -329,37 +333,42 @@ python -m pib_sdk.robot_model
 | `respect_limits` | `True` | Keep the solution within mechanical joint limits. |
 
 With `respect_limits=True` (the default), a returned solution is within the
-loaded URDF's joint limits. `Write.move` separately accepts only `[-90, 90]°`
-and can still return `False` if the backend rejects a command; verify custom
-URDF limits against the real robot. IK raises `ValueError` if it cannot reach
+loaded URDF's joint limits. `Write.move_rad` / `Write.move_deg` validate each
+joint against its own mechanical range from `pib_sdk.joint_limits`, and can
+still return `False` if the backend rejects a command; verify custom URDF
+limits against the real robot. IK raises `ValueError` if it cannot reach
 the target.
 
 ---
 
 ## Using a different or updated URDF
 
-The package ships a kinematic URDF at `pib_sdk/data/pib_model.urdf`. Since PR-2158
-it is **generated from the CAD control model** (`pib-3d/urdf/pib.control.urdf` and
-`joints/mapping.json`) via `tools/generate_control_urdf.py`, not hand-tuned
-ideal link lengths. Since **0.8.0** that is a deliberate breaking change:
-`get_hand_position_xyz`, IK, and drawing describe the physical robot; palm Z is
-about **0.3 m lower** than in 0.7.x for the same joints (correction, not a
-regression). Example zero-pose positions (mm, base frame):
-
-| arm | pose | 0.7.4 | 0.8.0 |
-|---|---|---|---|
-| right | zero | -616.4, 27.7, 1030.6 | -609.1, 106.2, 731.7 |
-| right | observe | -81.2, 357.9, 822.1 | -150.3, 370.4, 537.5 |
-| left | zero | 626.2, 27.5, 994.5 | 509.2, 105.8, 711.8 |
-
-See [docs/REFERENCE.md](docs/REFERENCE.md) for travel distances and frame notes.
-Regenerate
-after CAD updates:
+The package ships a kinematic URDF at `pib_sdk/data/pib_model.urdf`. It is the
+native `pib_5s` export (45 links, 44 revolute joints, every joint named `dof_*`),
+copied into the package verbatim — no generated subset, no hand-tuned link lengths.
+The SDK runs its chains (both arms, the head) on that one model; the 26 driven
+joints are the ones the API names, the 18 finger followers stay in the model but
+outside every chain. Update it by replacing the file with a newer export:
 
 ```bash
-python tools/generate_control_urdf.py
-python tools/generate_control_urdf.py --check   # CI: fail if output is stale
+cp <export>/urdf/pib_5s.urdf src/pib_sdk/data/pib_model.urdf
 ```
+
+Native zero is arms down, elbows straight, palms inward and fingers open. Example
+zero-pose palm positions (mm, base frame; the origin is the export's `root` link,
+on the shoulder axis plane):
+
+| arm | pose | position |
+|---|---|---|
+| right | zero | -226.0, 0.0, -460.4 |
+| right | observe | -288.5, -407.0, 81.9 |
+| right | rest | -226.0, -113.3, -448.2 |
+| left | zero | 226.0, 0.0, -460.4 |
+| left | observe | 288.5, -407.0, 81.9 |
+| left | rest | 226.0, -113.3, -448.2 |
+
+See [docs/REFERENCE.md](docs/REFERENCE.md) for the joint table, limits and frame
+notes.
 
 To use another file — a newer revision, or a variant of your robot — point the loader at it:
 
@@ -390,7 +399,6 @@ ruff format src tests
 python tools/check_doc_coverage.py
 python tools/check_doc_links.py
 python tools/check_examples.py
-python tools/generate_control_urdf.py --check
 python -m build # build the sdist and wheel
 ```
 

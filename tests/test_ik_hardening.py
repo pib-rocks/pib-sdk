@@ -1,20 +1,20 @@
 """Measured IK workspace sweeps, failure contracts, and Pinocchio CLIK cross-check.
 
-Benchmarks (pinocchio 4.1, bundled URDF, ``tolerance=1e-4``, ``restarts=50``,
+Benchmarks (pinocchio 4.1, bundled native URDF, ``tolerance=1e-4``, ``restarts=50``,
 300 FK seeds per arm, sweep seed 42):
 
 | Arm   | Success | Worst tip (mm) | Worst joint (rad) | Median ms | p95 ms | Med iter | p95 iter |
 |-------|---------|----------------|-------------------|-----------|--------|----------|----------|
-| right | 100%    | 0.095          | 3.97              | 2.6       | 8.1    | 8        | 19       |
-| left  | 100%    | 0.100          | 3.75              | 1.5       | 9.1    | 14       | 21       |
+| right | 100%    | 0.098          | 3.29              | 10.3      | 24.3   | 9        | 22       |
+| left  | 100%    | 0.098          | 3.29              | 9.0       | 20.9   | 9        | 22       |
 
 Joint error is ``||q_solution - q_seed||`` (non-unique IK); only tip error gates success.
 
 The sweep draws targets 15 % inside the joint limits, so the seeds are comfortably
-reachable. A draw over the **full** limit range is harder and does fail: measured on the
-same build, 98 % on the left arm (5 of 300 targets converged only outside the limits and
-raised ``InverseKinematicsJointLimitError``) and 100 % on the right. Failures are always
-loud - no silently unreached target.
+reachable. A draw over the **full** limit range is harder and does fail sometimes:
+measured on the same build, 1 of 300 targets per arm converged only outside the limits
+and raised ``InverseKinematicsJointLimitError``. Failures are always loud - no silently
+unreached target.
 """
 
 from __future__ import annotations
@@ -218,10 +218,10 @@ def test_clik_crosscheck_agrees_on_tip_pose(side):
     for q_seed_deg in _interior_joint_samples(arm, 40, rng):
         q_seed = np.deg2rad(q_seed_deg)
         target = arm.forward(q_seed)
-        # 60 restarts: with the corrected left-shoulder axes (pib-3d v0.5.0) one of the forty
-        # seeds lands in a narrow corridor between the elbow limit and the body and the solver
-        # needs more attempts from a zero guess. The pose itself is reachable - sample 3 of the
-        # left seed set converges with 60 and not with 20.
+        # 60 restarts: on the native export one of the forty seeds lands in a narrow
+        # corridor between the elbow limit and the body and the solver needs more attempts
+        # from a zero guess. The pose itself is reachable - sample 3 of the left seed set
+        # converges with 60 and not with 20.
         sdk_solution = arm.inverse(
             xyz=target.translation,
             tolerance=DEFAULT_TOLERANCE,
@@ -246,10 +246,10 @@ def test_clik_crosscheck_agrees_on_tip_pose(side):
 
 def test_ik_and_ik_deg_agree():
     arm = ArmKinematics(ArmSide.RIGHT)
-    target = arm.forward_deg([10, -20, 5, 30, -10, 0])
+    target = arm.forward_deg([70, 20, 10, 40, -20, 0])
     xyz = list(target.translation)
-    q_rad = ik(ArmSide.RIGHT, xyz=xyz, restarts=5)
-    q_deg = ik_deg(ArmSide.RIGHT, xyz=xyz, restarts=5)
+    q_rad = ik(ArmSide.RIGHT, xyz=xyz, restarts=20)
+    q_deg = ik_deg(ArmSide.RIGHT, xyz=xyz, restarts=20)
     np.testing.assert_allclose(q_rad, np.deg2rad(q_deg), atol=1e-9)
 
 
@@ -265,7 +265,7 @@ def test_ik_respect_limits_always_in_range():
 
 def test_ik_fixed_seed_is_reproducible():
     arm = ArmKinematics(ArmSide.RIGHT)
-    target_xyz = list(arm.forward_deg([40.0, -90.0, -30.0, 40.0, -90.0, 0.0]).translation)
+    target_xyz = list(arm.forward_deg([70.0, 20.0, 10.0, 40.0, -20.0, 0.0]).translation)
     first = arm.inverse_deg(xyz=target_xyz, restarts=50)
     second = arm.inverse_deg(xyz=target_xyz, restarts=50)
     np.testing.assert_allclose(first, second, atol=1e-9)
@@ -275,7 +275,7 @@ def test_sequential_solves_do_not_contaminate():
     arm = ArmKinematics(ArmSide.RIGHT)
     configs = [
         [0, 30, -10, 20, 45, 0],
-        [15, -25, 5, -15, 60, 10],
+        [15, 25, 5, 15, 60, 10],
     ]
     solutions = []
     for q_deg in configs:
