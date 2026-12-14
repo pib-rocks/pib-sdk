@@ -572,6 +572,31 @@ Two node behaviours worth knowing, both measured:
 
 ---
 
+## `pib_sdk.joint_limits`
+
+The release joint table bundled as `data/joints.json`: the 26 driven joint keys,
+their URDF names (`dof_<key>`), mechanical limits, zero and ratio. This is the
+SDK-side authority for what a joint may be commanded to before the backend
+calibration is applied.
+
+```python
+from pib_sdk.joint_limits import limits_rad, validate_rad
+
+limits_rad("wrist_left")        # (-0.523599, 0.523599)
+validate_rad("wrist_left", 0.1) # 0.1
+```
+
+`JointLimitError` is raised when a value is outside the mechanical range;
+`JointDefinition` carries one joint's `key`, `urdf_joint`, `lower_rad`,
+`upper_rad`, `zero_rad` and `ratio`. `JointDefinition.limits_rad` returns the
+range and `JointDefinition.contains(value)` answers the range check.
+`joint_definition(key)` looks one up, `limits_rad(key)` returns its range,
+`urdf_joint(key)` its `dof_` name and `validate_rad(key, value)` validates a
+position (returning it unchanged or raising `JointLimitError` naming the key,
+value and interval).
+
+---
+
 ## `pib_sdk.telemetry`
 
 `Telemetry` mirrors `Write`'s connection pattern, but for reading rather than
