@@ -32,7 +32,7 @@ Layer conventions
 +==================+===========================+
 | ``pib_sdk``      | radians; positions mm     |
 | ROS              | radians                   |
-| pib API          | centidegrees              |
+| pib API          | radians                   |
 | STS driver       | ticks                     |
 +------------------+---------------------------+
 
@@ -694,15 +694,15 @@ def get_hand_position_xyz(
     telemetry_port: int = 9090,
     telemetry=None,
 ) -> tuple[float, float, float]:
-    """Return the hand-tip XYZ of one arm from currently commanded joint positions.
+    """Return the hand-tip XYZ of one arm from the robot's published joint positions.
 
-    Joint positions are read in **degrees** from telemetry and converted
-    internally. The returned ``(x, y, z)`` is in **millimetres** in pib's base
-    frame (the translation of :meth:`ArmKinematics.forward`).
+    Joint positions are read through the telemetry ``get_positions_deg``
+    wrapper and converted internally. The returned ``(x, y, z)`` is in
+    **millimetres** in pib's base frame (the translation of
+    :meth:`ArmKinematics.forward`).
 
-    Joints are read via the SDK's position reader and reflect the last
-    **commanded** position, not live encoder feedback. A stalled or
-    hand-moved joint is therefore not detected.
+    Joints come from the last ``/joint_states`` message, so they reflect what
+    the robot last reported rather than a fresh encoder read at call time.
 
     Parameters
     ----------

@@ -16,7 +16,7 @@ Example
     with Robot(host="pib.local") as robot:
         robot.write.move(right_arm, -30.0)
         robot.speak.say("moving my arm")
-        print(robot.telemetry.get_position_deg("shoulder_vertical_right"))
+        print(robot.telemetry.get_position_rad("shoulder_vertical_right"))
         print(robot.backend.list_poses())
 
 Nothing here is new behaviour -- it's the same four classes you could

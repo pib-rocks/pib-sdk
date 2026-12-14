@@ -91,6 +91,18 @@ class BackendClient:
         """Create a pose named ``name`` from ``[{motorName, position}, ...]``."""
         return self._request("POST", "/pose", {"name": name, "motorPositions": motor_positions})
 
+    def get_pose_joints(self, pose_id: str) -> list[dict[str, Any]]:
+        """Return ``[{key, urdfJoint, rad}, ...]`` for the pose ``pose_id``.
+
+        Angles are radians keyed by the stable joint key; see
+        :meth:`create_pose_from_joints` for the write direction.
+        """
+        return self._request("GET", f"/pose/{quote(pose_id, safe='')}/joints")["joints"]
+
+    def create_pose_from_joints(self, name: str, values: dict[str, float]) -> dict[str, Any]:
+        """Create a pose named ``name`` from ``{joint_key: radians}``."""
+        return self._request("POST", "/pose/joints", {"name": name, "joints": values})
+
     def rename_pose(self, pose_id: str, name: str) -> dict[str, Any]:
         return self._request("PATCH", f"/pose/{quote(pose_id, safe='')}", {"name": name})
 
@@ -105,6 +117,11 @@ class BackendClient:
 
     def delete_pose(self, pose_id: str) -> None:
         self._request("DELETE", f"/pose/{quote(pose_id, safe='')}")
+
+    # -- joints (joint-space model) ---------------------------------------- #
+    def list_joints(self) -> list[dict[str, Any]]:
+        """Return ``[{key, urdfJoint, minRad, maxRad, verified, ...}, ...]``."""
+        return self._request("GET", "/joints")["joints"]
 
     # -- programs --------------------------------------------------------- #
     def list_programs(self) -> list[dict[str, Any]]:

@@ -70,10 +70,11 @@ They expand locally; no connection or backend lookup is involved.
 `DEFAULT_SETTINGS` enables and exposes a motor and supplies the current
 velocity, acceleration, deceleration, pulse-width, period, and ±9000 internal
 rotation-range defaults. Those setting values are passed through unchanged.
-`move` accepts degrees and converts them to radians on rosbridge.
-Timed trajectories accept radians via `send_timed_trajectory_rad`, degrees via
-`send_timed_trajectory_deg`, or pib centidegrees via `send_timed_trajectory`
-(matching pose storage). Every command uses the standard JointTrajectory layout:
+`move_rad` takes radians and `move_deg` takes degrees, converting them to
+radians on rosbridge. Timed trajectories accept radians via
+`send_timed_trajectory_rad`, degrees via `send_timed_trajectory_deg`, or the
+legacy pib centidegrees via `send_timed_trajectory`. Every command uses the
+standard JointTrajectory layout:
 one `positions` entry per `joint_names` entry on each point.
 
 `MotorTrajectoryResult`, `ApplyJointTrajectoryResult`, and
@@ -166,8 +167,10 @@ degrees (the same `[-90, 90]` range as `move`).
 `send_timed_trajectory(joint_names: list[str],
 waypoints: list[tuple[list[float], float]]) -> ApplyJointTrajectoryResult`
 
-Centidegree variant for pib-backend pose storage. Each waypoint is
-`(positions_centideg_per_joint, time_from_start_seconds)`. Every positions list
+Centidegree variant, kept for legacy stored values. Each waypoint is
+`(positions_centideg_per_joint, time_from_start_seconds)`. Prefer
+`send_timed_trajectory_rad` — poses are stored in radians now. Every positions
+list
 must match `joint_names`; times are absolute from trajectory start, not
 per-leg durations. Supply non-negative, increasing times. Each is converted to
 ROS `Duration {sec, nanosec}` before the call.
@@ -408,7 +411,7 @@ return poses in that **corrected** camera frame (optical +Z outward on the
 | `camera_pose` | `(pan_rad=0.0, tilt_rad=0.0) -> pin.SE3`; one-call head FK in the corrected camera frame (see above). |
 | `camera_pose_deg` | Same with pan/tilt in degrees. |
 | `get_hand_position_xyz_deg` | Same, taking and returning degrees. |
-| `get_hand_position_xyz` | `(side, *, telemetry_host="localhost", telemetry_port=9090, telemetry=None) -> tuple[float, float, float]` with radians; reads the six last-commanded motor angles and returns hand-tip XYZ in mm. It owns a temporary `Telemetry` only when none is supplied. Raises `KeyError` for missing readings plus connection/service/model errors. This is not encoder feedback. |
+| `get_hand_position_xyz` | `(side, *, telemetry_host="localhost", telemetry_port=9090, telemetry=None) -> tuple[float, float, float]` with radians; reads the six published joint angles from `/joint_states` (via the telemetry `get_positions_deg` wrapper) and returns hand-tip XYZ in mm. It owns a temporary `Telemetry` only when none is supplied. Raises `KeyError` for missing readings plus connection/timeout/model errors. |
 | `FK` | `(side=ArmSide.RIGHT)` compatibility wrapper. `pose(q_rad) -> pin.SE3` calls arm FK, `pose_deg(q_deg)` takes degrees; `joint_names` is captured at construction. |
 | `IK` | `(side=ArmSide.RIGHT)` compatibility wrapper. `solve(...)` maps old option names to `inverse` and returns radians, `solve_deg(...)` returns degrees; errors propagate. |
 
@@ -579,25 +582,27 @@ Two node behaviours worth knowing, both measured:
 ## `pib_sdk.telemetry`
 
 `Telemetry` mirrors `Write`'s connection pattern, but for reading rather than
-commanding. It wraps the only two motor values pib-backend actually publishes:
+commanding. It wraps the two values the robot publishes:
 
 ```python
 from pib_sdk.telemetry import Telemetry
 
 telemetry = Telemetry(host="localhost")
-print(telemetry.get_position_deg("elbow_right"))          # last commanded angle
-print(telemetry.get_positions_deg(["elbow_right", "wrist_right"]))  # batch
+print(telemetry.get_position_rad("elbow_right"))          # radians
+print(telemetry.get_positions_rad(["elbow_right", "wrist_right"]))  # batch
+print(telemetry.get_position_deg("dof_elbow_right"))       # same joint, degrees
 print(telemetry.get_current_ma("elbow_right"))             # latest current draw (mA)
 telemetry.subscribe_current(lambda name, ma: print(name, ma))
 telemetry.close()
 ```
 
-> **`get_position_deg` is not live sensor feedback.** It reports the last
-> position *commanded* — by you or anyone else — via the `get_joint_position`
-> service. pib-backend never publishes true physical position feedback over
-> rosbridge or REST (its internal `get_current_position()` reading, backed by
-> the servo's encoder, is only used by the robot's own startup-pose logic).
-> This won't detect a stall or a hand-moved joint.
+> **`get_position_rad` reads the last `/joint_states` message.** The robot
+> publishes `sensor_msgs/JointState` with every driven joint under its URDF
+> name (`dof_<key>`) and its angle in radians; `Telemetry` caches that message
+> and answers from the cache, waiting up to `timeout` for a joint that has not
+> been published yet. Both `dof_<key>` and the stable `<key>` are accepted.
+> Radians are canonical; `get_position_deg`/`get_positions_deg` are explicit
+> degree wrappers over the same values.
 >
 > **`get_current_ma` is genuine live telemetry** — electrical current in
 > milliamps (Tinkerforge Servo Bricklet units), pushed ~4×/second per
@@ -607,23 +612,29 @@ telemetry.close()
 > for a continuous stream instead of one-shot reads.
 >
 > These two values arrive over fundamentally different channels (position is
-> pulled on demand via a service call, current is pushed continuously over a
-> topic) — see the diagram at
-> [docs/ARCHITECTURE.md § telemetry](ARCHITECTURE.md#deep-dive-telemetry--pull-vs-push).
+> pushed on a topic and read from a cache, current is pushed on a different
+> topic and read from its own cache) — see the diagram at
+> [docs/ARCHITECTURE.md § telemetry](ARCHITECTURE.md#deep-dive-telemetry--two-pushed-caches).
 
 `Telemetry(host="localhost", port=9090,
-get_position_service="get_joint_position",
+joint_states_topic="joint_states",
 motor_current_topic="motor_current")` connects immediately and raises
-`ConnectionError` after five seconds. It owns a background current
-subscription. Use a context manager or `close() -> None`.
+`ConnectionError` after five seconds. It owns two background subscriptions.
+Use a context manager or `close() -> None`.
 
 | Method | Parameters and return | Errors |
 |---|---|---|
-| `get_position_deg(motor_name, timeout=5.0)` | motor firmware name; returns last commanded `float` degrees | `ValueError` if rejected; service exceptions propagate |
-| `get_positions_deg(motor_names, timeout=5.0)` | iterable of names; sequentially returns `dict[str, float]` | first per-motor error propagates |
+| `get_position_rad(joint_name, timeout=5.0)` | `dof_<key>` or `<key>`; returns the last published `float` radians | `ValueError` naming an unknown joint; `TimeoutError` if unpublished within `timeout` |
+| `get_positions_rad(joint_names, timeout=5.0)` | iterable of names; sequentially returns `dict[str, float]` keyed as given | first per-joint error propagates |
+| `get_position_deg(joint_name, timeout=5.0)` | same, converted with `math.degrees` | as `get_position_rad` |
+| `get_positions_deg(joint_names, timeout=5.0)` | same, converted with `math.degrees` | as `get_positions_rad` |
 | `get_current_ma(motor_name, timeout=2.0)` | waits for and returns cached `int` milliamps | `TimeoutError` if unseen |
 | `subscribe_current(callback)` | registers `callback(name: str, current_ma: int) -> None` | callback exceptions occur on the topic callback thread |
 | `unsubscribe_current(callback)` | removes the callback if present; returns `None` | no error if absent |
+
+`pib_sdk.telemetry.stable_joint_key(name)` maps `dof_<key>` and `<key>` to
+`<key>`; `known_joint_key(name)` does the same but raises `ValueError` for a
+name outside the release joint table.
 
 ---
 
@@ -649,7 +660,8 @@ raw REST shape, or for a route this SDK doesn't wrap yet.
 
 | Resource | Methods |
 |---|---|
-| Poses | `list_poses`, `get_pose_by_name`, `get_motor_positions`, `create_pose`, `rename_pose`, `update_motor_positions`, `delete_pose` |
+| Poses | `list_poses`, `get_pose_by_name`, `get_pose_joints`, `create_pose_from_joints`, `get_motor_positions`, `create_pose`, `rename_pose`, `update_motor_positions`, `delete_pose` |
+| Joints | `list_joints` |
 | Programs | `list_programs`, `get_program`, `create_program`, `rename_program`, `delete_program`, `get_program_code`, `set_program_code` |
 | Button bindings | `list_button_programs`, `set_button_programs` |
 | Motors | `list_motors`, `get_motor_settings`, `update_motor_settings` |
@@ -669,7 +681,8 @@ returns:
 
 | Methods | Signatures and return values |
 |---|---|
-| Poses | `list_poses() -> list[dict]`; `get_pose_by_name(name: str) -> dict`; `get_motor_positions(pose_id: str) -> list[dict]`; `create_pose(name: str, motor_positions: list[dict]) -> dict`; `rename_pose(pose_id: str, name: str) -> dict`; `update_motor_positions(pose_id: str, motor_positions: list[dict]) -> dict`; `delete_pose(pose_id: str) -> None` |
+| Poses | `list_poses() -> list[dict]`; `get_pose_by_name(name: str) -> dict`; `get_pose_joints(pose_id: str) -> list[dict]`; `create_pose_from_joints(name: str, values: dict[str, float]) -> dict`; `get_motor_positions(pose_id: str) -> list[dict]`; `create_pose(name: str, motor_positions: list[dict]) -> dict`; `rename_pose(pose_id: str, name: str) -> dict`; `update_motor_positions(pose_id: str, motor_positions: list[dict]) -> dict`; `delete_pose(pose_id: str) -> None` |
+| Joints | `list_joints() -> list[dict]`, each `{key, urdfJoint, minRad, maxRad, verified, ...}` |
 | Programs | `list_programs() -> list[dict]`; `get_program(program_number: str) -> dict`; `create_program(name: str) -> dict`; `rename_program(program_number: str, name: str) -> dict`; `delete_program(program_number: str) -> None`; `get_program_code(program_number: str) -> str`; `set_program_code(program_number: str, code_visual: str) -> None` |
 | Buttons | `list_button_programs() -> list[dict]`; `set_button_programs(updates: list[dict]) -> list[dict]`, where each update has `brickletNumber` and nullable `programNumber` |
 | Motors | `list_motors() -> list[dict]`; `get_motor_settings(name: str) -> dict`; `update_motor_settings(name: str, settings: dict) -> dict` |
@@ -698,7 +711,7 @@ from pib_sdk.robot import Robot
 with Robot(host="pib.local") as robot:
     robot.write.move(right_arm, -30.0)
     robot.speak.say("moving my arm")
-    print(robot.telemetry.get_position_deg("shoulder_vertical_right"))
+    print(robot.telemetry.get_position_rad("shoulder_vertical_right"))
     print(robot.backend.list_poses())
 ```
 
@@ -815,41 +828,41 @@ play_pose_sequence_timed(
     writer, backend, [("wave_hello", 1.5), ("rest", 0.5)]
 )
 
-# The other direction: read the robot's current commanded angles and save
-# them to Cerebra as a new pose.
+# The other direction: read the robot's current joint angles and save them to
+# Cerebra as a new pose.
 telemetry = Telemetry(host="localhost")
 save_current_pose(telemetry, backend, "my_new_pose", motor_names=["elbow_right", "wrist_right"])
 ```
 
-`get_pose`/`set_pose` accept either `name=` or `pose_id=`. Motor angles come
-back in **degrees**, converted from pib-backend's internal hundredths-of-a-
-degree units (confirmed against pib-backend's own `startup_pose_executor.py`,
-which forwards a pose's stored value straight into a joint-trajectory command
-with no scaling — same units `Write` already uses).
+`get_pose`/`set_pose` accept either `name=` or `pose_id=`. Poses are in joint
+space: angles come back in **radians**, keyed by the stable joint key
+(`elbow_right`), read from `GET /pose/<pose_id>/joints`. Degrees are only
+produced by an explicit `math.degrees` call on the caller's side.
 
 `PoseSummary(pose_id: str, name: str, deletable: bool)` identifies a pose
 without values. `Pose(pose_id: str, name: str, deletable: bool,
-motor_angles_deg: dict[str, float])` contains angles keyed by firmware motor
-name. Both are immutable dataclasses.
+joint_angles_rad: dict[str, float])` contains radians keyed by joint. Both are
+immutable dataclasses.
 
 | Function | Signature / result | Errors and semantics |
 |---|---|---|
 | `list_poses` | `(backend) -> list[PoseSummary]` | backend/shape errors propagate |
 | `get_pose` | `(backend, *, name=None, pose_id=None) -> Pose` | exactly one selector is required (`ValueError`); an unknown ID raises `ValueError`; REST errors propagate |
-| `apply_pose` | `(writer, pose) -> bool` | sends one vector `Write.move`; its errors/result propagate |
-| `set_pose` | `(writer, backend, *, name=None, pose_id=None) -> Pose` | fetches and applies; returns the pose even if `Write.move` returns `False` |
+| `apply_pose` | `(writer, pose) -> bool` | sends one vector `Write.move_rad`; its errors/result propagate |
+| `set_pose` | `(writer, backend, *, name=None, pose_id=None) -> Pose` | fetches and applies; returns the pose even if `Write.move_rad` returns `False` |
 | `play_pose_sequence` | `(writer, backend, sequence: Sequence[tuple[str, float]], *, by="name") -> None` | each duration is a post-move hold in seconds; non-positive holds do not sleep; `by` must be `"name"` or `"pose_id"` |
-| `play_pose_sequence_timed` | `(writer, backend, schedule: Sequence[tuple[str, float]], *, by="name") -> None` | each duration is time for that leg; empty input is a no-op; invalid `by`, empty pose motor sets, negative cumulative times, and fetch errors can raise |
-| `save_current_pose` | `(telemetry, backend, name: str, motor_names: Iterable[str]) -> Pose` | reads last-commanded degrees, converts to internal units, creates and returns a pose; telemetry/REST errors propagate |
+| `play_pose_sequence_timed` | `(writer, backend, schedule: Sequence[tuple[str, float]], *, by="name") -> None` | each duration is time for that leg; empty input is a no-op; invalid `by`, empty pose joint sets, negative cumulative times, and fetch errors can raise |
+| `save_current_pose` | `(telemetry, backend, name: str, motor_names: Iterable[str]) -> Pose` | reads radians from `/joint_states`, posts `{joint: rad}` via `create_pose_from_joints`, and returns a pose; telemetry/REST errors propagate |
 
 `play_pose_sequence_timed` fetches all poses, creates the first-seen union of
-their motors, carries missing later motors forward, and backfills missing
-earlier motors with their first known values. It sums per-leg durations into
-absolute `time_from_start` and sends one `Write.send_timed_trajectory` call.
-The backend's software controller uses monotone cubic Hermite interpolation
-and blends through via-points. The function currently returns `None` and does
-not surface a `False` result from the writer. Use positive leg durations; the
-SDK validates only negative cumulative times at the final conversion layer.
+their joints, carries missing later joints forward, and backfills missing
+earlier joints with their first known values. It sums per-leg durations into
+absolute `time_from_start` and sends one `Write.send_timed_trajectory_rad`
+call. The backend's software controller uses monotone cubic Hermite
+interpolation and blends through via-points. The function currently returns
+`None` and does not surface a `False` result from the writer. Use positive leg
+durations; the SDK validates only negative cumulative times at the final
+conversion layer.
 
 ---
 

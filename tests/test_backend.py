@@ -64,6 +64,71 @@ def test_create_pose_sends_name_and_motor_positions_as_json():
     assert request.get_header("Content-type") == "application/json"
 
 
+def test_get_pose_joints_hits_the_joint_endpoint_and_unwraps():
+    with patch("pib_sdk.backend.urlopen") as mock_urlopen:
+        mock_urlopen.return_value = _mock_response(
+            {
+                "poseId": "p1",
+                "name": "wave",
+                "joints": [
+                    {"key": "elbow_right", "urdfJoint": "dof_elbow_right", "rad": 0.785398}
+                ],
+            }
+        )
+        client = BackendClient()
+        joints = client.get_pose_joints("p1")
+
+    assert joints == [{"key": "elbow_right", "urdfJoint": "dof_elbow_right", "rad": 0.785398}]
+    request = mock_urlopen.call_args[0][0]
+    assert request.full_url == "http://localhost:5000/pose/p1/joints"
+    assert request.get_method() == "GET"
+
+
+def test_get_pose_joints_quotes_the_pose_id():
+    with patch("pib_sdk.backend.urlopen") as mock_urlopen:
+        mock_urlopen.return_value = _mock_response({"joints": []})
+        client = BackendClient()
+        client.get_pose_joints("a/b c")
+
+    request = mock_urlopen.call_args[0][0]
+    assert request.full_url == "http://localhost:5000/pose/a%2Fb%20c/joints"
+
+
+def test_create_pose_from_joints_posts_joint_radians():
+    with patch("pib_sdk.backend.urlopen") as mock_urlopen:
+        mock_urlopen.return_value = _mock_response(
+            {"poseId": "p1", "name": "wave", "deletable": True}
+        )
+        client = BackendClient()
+        client.create_pose_from_joints("wave", {"elbow_right": 0.785398})
+
+    request = mock_urlopen.call_args[0][0]
+    assert request.full_url == "http://localhost:5000/pose/joints"
+    assert request.get_method() == "POST"
+    assert json.loads(request.data) == {
+        "name": "wave",
+        "joints": {"elbow_right": 0.785398},
+    }
+    assert request.get_header("Content-type") == "application/json"
+
+
+def test_list_joints_hits_the_joints_path():
+    with patch("pib_sdk.backend.urlopen") as mock_urlopen:
+        mock_urlopen.return_value = _mock_response(
+            {
+                "variant": "pib5advanced",
+                "joints": [{"key": "elbow_right", "minRad": 0.0, "maxRad": 2.35619}],
+            }
+        )
+        client = BackendClient()
+        joints = client.list_joints()
+
+    assert joints == [{"key": "elbow_right", "minRad": 0.0, "maxRad": 2.35619}]
+    request = mock_urlopen.call_args[0][0]
+    assert request.full_url == "http://localhost:5000/joints"
+    assert request.get_method() == "GET"
+
+
 def test_set_button_programs_wraps_updates_key():
     with patch("pib_sdk.backend.urlopen") as mock_urlopen:
         mock_urlopen.return_value = _mock_response({"buttonPrograms": []})

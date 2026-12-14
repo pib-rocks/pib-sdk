@@ -91,8 +91,8 @@ def main() -> int:
     telemetry = Telemetry(host=host, port=rb_port)
 
     run(
-        "telemetry.get_position_deg",
-        lambda: f"turn_head_motor = {telemetry.get_position_deg('turn_head_motor'):.1f} deg",
+        "telemetry.get_position_rad",
+        lambda: f"turn_head_motor = {telemetry.get_position_rad('turn_head_motor'):.3f} rad",
     )
 
     def current_reading():
@@ -177,7 +177,7 @@ def main() -> int:
         if args.no_motion:
             return f"found {saved[0].name!r} but --no-motion set -- not applying"
         pose = set_pose(writer, backend, name=saved[0].name)
-        return f"applied {pose.name!r} ({len(pose.motor_angles_deg)} motors)"
+        return f"applied {pose.name!r} ({len(pose.joint_angles_rad)} joints)"
 
     run("features.poses (set_pose, first saved pose)", apply_first_saved_pose)
 

@@ -41,7 +41,7 @@ flowchart LR
 ```
 
 Full control-flow diagrams — the voice assistant call sequence, the Blockly
-program proxy, the kinematics/Pinocchio layering, telemetry pull-vs-push —
+program proxy, the kinematics/Pinocchio layering, telemetry's pushed caches —
 live in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
 ---
@@ -81,13 +81,13 @@ angle. See [Joint ↔ motor names](#joint--motor-names).
 ### Units and conventions
 
 Kinematics APIs use radians and millimetres, with `*_deg` wrappers for callers
-that think in degrees. `Write.move` takes degrees at the public boundary (same
-as before). Joint positions on rosbridge (`/apply_joint_trajectory`,
-`/joint_trajectory`) are sent in **radians**; pib-backend HTTP and pose storage
-still use integer centidegrees. Timed motion uses the standard JointTrajectory
-layout (`send_timed_trajectory_rad` in radians, `send_timed_trajectory_deg` in
-degrees, or `send_timed_trajectory` in centidegrees for pose storage). Depth
-pixels are unsigned 16-bit
+that think in degrees. Joint positions on rosbridge (`/apply_joint_trajectory`,
+`/joint_trajectory`, `/joint_states`) and in pib-backend's joint-space pose API
+are **radians**; telemetry exposes them through `get_position_rad` /
+`get_positions_rad` and the explicit `*_deg` wrappers. Timed motion uses the
+standard JointTrajectory layout (`send_timed_trajectory_rad` in radians,
+`send_timed_trajectory_deg` in degrees, or `send_timed_trajectory` in
+centidegrees for legacy stored values). Depth pixels are unsigned 16-bit
 millimetres, where zero means invalid.
 
 ### Errors and command results
@@ -240,13 +240,13 @@ from pib_sdk.robot import Robot
 with Robot(host="pib.local") as robot:
     robot.write.move(right_arm, -30.0)
     robot.speak.say("moving my arm")
-    print(robot.telemetry.get_position_deg("shoulder_vertical_right"))
+    print(robot.telemetry.get_position_rad("shoulder_vertical_right"))
     print(robot.backend.list_poses())
 ```
 
 | Want to... | Use | 
 |---|---|
-| Read a motor's last commanded position / live current draw | `pib_sdk.telemetry.Telemetry` |
+| Read a joint's published position (radians) / live current draw | `pib_sdk.telemetry.Telemetry` |
 | Talk to pib-backend's REST API directly (poses, programs, motors, camera, voice assistant...) | `pib_sdk.backend.BackendClient` |
 | Turn an image into an arm-drawn trajectory | `pib_sdk.features.drawing` |
 | Drive to / save poses created in Cerebra | `pib_sdk.features.poses` |
