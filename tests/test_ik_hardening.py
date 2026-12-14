@@ -285,3 +285,26 @@ def test_sequential_solves_do_not_contaminate():
         reached = arm.forward_deg(sol_deg).translation
         expected = arm.forward_deg(q_deg).translation
         assert np.linalg.norm(reached - expected) < DEFAULT_TOLERANCE
+
+
+@pytest.mark.parametrize(
+    ("side", "xyz_mm"),
+    [
+        (ArmSide.RIGHT, [250.0, -220.0, 450.0]),
+        (ArmSide.RIGHT, [50.0, -226.0, 200.0]),
+        (ArmSide.LEFT, [250.0, 220.0, 450.0]),
+        (ArmSide.LEFT, [50.0, 226.0, 200.0]),
+    ],
+)
+def test_fast_drag_from_zero_pose_succeeds(side, xyz_mm):
+    """Drag loop starts at q=0 (hard lower bounds) with restarts=2, max_iterations=60."""
+    arm = ArmKinematics(side)
+    q = arm.inverse(
+        xyz=xyz_mm,
+        initial_guess_rad=[0.0] * 6,
+        restarts=2,
+        max_iterations=60,
+        respect_limits=True,
+    )
+    reached = arm.forward(q).translation
+    assert np.linalg.norm(reached - np.array(xyz_mm)) < 1e-2

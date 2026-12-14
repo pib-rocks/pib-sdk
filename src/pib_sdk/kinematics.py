@@ -456,6 +456,8 @@ class ChainKinematics:
         seed_rad: np.ndarray,
         tolerance: float,
         max_iterations: int,
+        *,
+        respect_limits: bool = False,
     ) -> tuple[np.ndarray, bool, float, int]:
         """Levenberg-Marquardt closed-loop IK from a single seed.
 
@@ -467,8 +469,14 @@ class ChainKinematics:
         position-only target) close to the seed instead of letting them drift.
         ``lambda`` adapts Levenberg-Marquardt style: it shrinks on an accepted
         step and grows on a rejected one.
+
+        When ``respect_limits=True``, active-set box projection clips candidates
+        to ``[lower, upper]`` and freezes joints pressed against a mechanical
+        stop so the solver does not waste steps walking outside joint limits
+        (essential when native zero sits on hard lower bounds like elbow = 0).
         """
         model, frame_id = self._chain.model, self._chain.tip_frame_id
+        lower, upper = self._joint_lower_limits, self._joint_upper_limits
         identity = np.eye(self.degrees_of_freedom)
         weights = np.array(
             [
@@ -481,6 +489,8 @@ class ChainKinematics:
             ]
         )[mask]
         joint_angles_rad = np.array(seed_rad, dtype=float)
+        if respect_limits:
+            joint_angles_rad = np.clip(joint_angles_rad, lower, upper)
         damping = 1e-2
         iterations = 0
 
@@ -496,11 +506,28 @@ class ChainKinematics:
             )[mask, :]
             weighted_jacobian = weights[:, None] * jacobian
             weighted_error = weights * error
-            step = np.linalg.solve(
-                weighted_jacobian.T @ weighted_jacobian + damping * identity,
-                weighted_jacobian.T @ weighted_error,
-            )
-            candidate = pin.integrate(model, joint_angles_rad, step)
+            if respect_limits:
+                grad = weighted_jacobian.T @ weighted_error
+                free = ~(
+                    ((joint_angles_rad <= lower + 1e-6) & (grad < 0))
+                    | ((joint_angles_rad >= upper - 1e-6) & (grad > 0))
+                )
+                if not np.any(free):
+                    return joint_angles_rad, False, error_norm, iterations
+                j_free = weighted_jacobian[:, free]
+                step_free = np.linalg.solve(
+                    j_free.T @ j_free + damping * np.eye(j_free.shape[1]),
+                    j_free.T @ weighted_error,
+                )
+                step = np.zeros(self.degrees_of_freedom, dtype=float)
+                step[free] = step_free
+                candidate = np.clip(pin.integrate(model, joint_angles_rad, step), lower, upper)
+            else:
+                step = np.linalg.solve(
+                    weighted_jacobian.T @ weighted_jacobian + damping * identity,
+                    weighted_jacobian.T @ weighted_error,
+                )
+                candidate = pin.integrate(model, joint_angles_rad, step)
 
             candidate_error = np.linalg.norm(self._pose_error(candidate, target, mask))
             if candidate_error < error_norm:
@@ -511,6 +538,16 @@ class ChainKinematics:
 
         final_error = float(np.linalg.norm(self._pose_error(joint_angles_rad, target, mask)))
         return joint_angles_rad, final_error < tolerance, final_error, iterations
+
+    def _interior_seed_rad(self) -> np.ndarray | None:
+        """Non-singular bent-arm seed inside mechanical limits for fast drag starts."""
+        lower, upper = self._joint_lower_limits, self._joint_upper_limits
+        if self.degrees_of_freedom != 6:
+            return None
+        # Native zero has sv=sh=elbow=0 on hard lower bounds; native joints are already
+        # human-mirrored so negative upper-arm rotation (-0.5) turns both elbows inward.
+        candidate = np.array([0.35, 0.35, -0.5, 0.8, 0.0, 0.0], dtype=float)
+        return np.clip(candidate, lower, upper)
 
     def _solve_with_restarts(
         self,
@@ -531,7 +568,12 @@ class ChainKinematics:
         restarts_used = 0
 
         solution, converged, best_error, iterations = self._solve_once(
-            target, mask, initial_guess_rad, tolerance, max_iterations
+            target,
+            mask,
+            initial_guess_rad,
+            tolerance,
+            max_iterations,
+            respect_limits=respect_limits,
         )
         if converged and respect_limits and not self._within_limits(solution):
             out_of_limit_converged = True
@@ -551,11 +593,20 @@ class ChainKinematics:
 
         random_generator = np.random.default_rng(seed=0)
         lower, upper = self._joint_lower_limits, self._joint_upper_limits
+        interior_seed = self._interior_seed_rad() if respect_limits else None
         for attempt in range(restarts):
             restarts_used = attempt + 1
-            random_seed = lower + (upper - lower) * random_generator.random(self.degrees_of_freedom)
+            if attempt == 0 and interior_seed is not None:
+                seed = interior_seed
+            else:
+                seed = lower + (upper - lower) * random_generator.random(self.degrees_of_freedom)
             solution, converged, error, iterations = self._solve_once(
-                target, mask, random_seed, tolerance, max_iterations
+                target,
+                mask,
+                seed,
+                tolerance,
+                max_iterations,
+                respect_limits=respect_limits,
             )
             if converged and respect_limits and not self._within_limits(solution):
                 out_of_limit_converged = True
@@ -572,6 +623,20 @@ class ChainKinematics:
                 )
             if error < best_error:
                 best_solution, best_error, best_iterations = solution, error, iterations
+
+        if respect_limits and not out_of_limit_converged:
+            # Distinguish a pose blocked only by mechanical stops from general non-convergence.
+            free_sol, free_ok, _, _ = self._solve_once(
+                target,
+                mask,
+                initial_guess_rad,
+                tolerance,
+                max_iterations,
+                respect_limits=False,
+            )
+            if free_ok and not self._within_limits(free_sol):
+                out_of_limit_converged = True
+
         return (
             best_solution,
             False,
