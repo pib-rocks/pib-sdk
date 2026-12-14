@@ -8,7 +8,7 @@ All scripts are self-contained and run from a checkout after
 |---|---|---|
 | [`kinematics.py`](../examples/kinematics.py) | **Works offline** | Solve IK, print motor order/limits, and verify with FK |
 | [`first_steps.py`](../examples/first_steps.py) | **Needs a live robot** | Connect, read telemetry, configure one motor, make a small move, and return |
-| [`poses_timed.py`](../examples/poses_timed.py) | **Needs a live robot** | Save current commanded arm targets and smoothly replay named poses |
+| [`poses_timed.py`](../examples/poses_timed.py) | **Needs a live robot** | Save the arm's current joint positions and smoothly replay named poses |
 | [`vision_depth.py`](../examples/vision_depth.py) | **Needs a live robot** | Save JPEG/depth files and inspect valid depth in millimetres |
 | [`drawing_image.py`](../examples/drawing_image.py) | **Needs a live robot** | Trace line art, solve a drawing trajectory, and play it |
 | [`voice_assistant.py`](../examples/voice_assistant.py) | **Needs a live robot** | Create a chat, send a message, and poll for a reply |
@@ -24,7 +24,7 @@ out in the reference.
 ## Run
 
 ```bash
-python examples/kinematics.py --side right --xyz -400 100 900
+python examples/kinematics.py --side right --xyz 0 -300 0
 python examples/first_steps.py --host pib.local --motor elbow_right --angle 10
 python examples/poses_timed.py --host pib.local --save-name sdk_start sdk_start:1 rest:2
 python examples/vision_depth.py --host pib.local --output-dir captures

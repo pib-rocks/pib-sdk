@@ -70,10 +70,11 @@ They expand locally; no connection or backend lookup is involved.
 `DEFAULT_SETTINGS` enables and exposes a motor and supplies the current
 velocity, acceleration, deceleration, pulse-width, period, and ±9000 internal
 rotation-range defaults. Those setting values are passed through unchanged.
-`move` accepts degrees and converts them to radians on rosbridge.
-Timed trajectories accept radians via `send_timed_trajectory_rad`, degrees via
-`send_timed_trajectory_deg`, or pib centidegrees via `send_timed_trajectory`
-(matching pose storage). Every command uses the standard JointTrajectory layout:
+`move_rad` takes radians and `move_deg` takes degrees, converting them to
+radians on rosbridge. Timed trajectories accept radians via
+`send_timed_trajectory_rad`, degrees via `send_timed_trajectory_deg`, or the
+legacy pib centidegrees via `send_timed_trajectory`. Every command uses the
+standard JointTrajectory layout:
 one `positions` entry per `joint_names` entry on each point.
 
 `MotorTrajectoryResult`, `ApplyJointTrajectoryResult`, and
@@ -111,7 +112,9 @@ with Write(host="pib.local") as writer:
 
 `move(*args: str | token | int | float) -> bool`
 
-Angles are degrees in the inclusive range `[-90, 90]`. Uniform mode
+Angles are degrees; each joint is validated against its own mechanical range
+from `pib_sdk.joint_limits`, so a shoulder may travel up to 180 degrees while a
+wrist stops at ±30. Uniform mode
 (`move(right_arm, -20)`) applies the trailing angle to every selector.
 Vector mode (`move(right_arm, a, b, c, d, e, f)`) consumes one angle per
 expanded motor; literal names may be interleaved with values. A lone hand
@@ -159,15 +162,17 @@ trajectory start. Returns the parsed service response; see
 waypoints: list[tuple[list[float], float]]) -> ApplyJointTrajectoryResult`
 
 Same as `send_timed_trajectory_rad`, but each waypoint position list is in
-degrees (the same `[-90, 90]` range as `move`).
+degrees (converted with `numpy.deg2rad` before sending).
 
 #### `Write.send_timed_trajectory`
 
 `send_timed_trajectory(joint_names: list[str],
 waypoints: list[tuple[list[float], float]]) -> ApplyJointTrajectoryResult`
 
-Centidegree variant for pib-backend pose storage. Each waypoint is
-`(positions_centideg_per_joint, time_from_start_seconds)`. Every positions list
+Centidegree variant, kept for legacy stored values. Each waypoint is
+`(positions_centideg_per_joint, time_from_start_seconds)`. Prefer
+`send_timed_trajectory_rad` — poses are stored in radians now. Every positions
+list
 must match `joint_names`; times are absolute from trajectory start, not
 per-leg durations. Supply non-negative, increasing times. Each is converted to
 ROS `Duration {sec, nanosec}` before the call.
@@ -216,29 +221,40 @@ All angles are degrees, translations are millimetres in pib's base frame, and
 poses are real `pinocchio.SE3` objects. RPY means `[roll, pitch, yaw]` in
 degrees with `Rz(yaw) @ Ry(pitch) @ Rx(roll)`.
 
-**CAD geometry (since 0.8.0).** The bundled URDF now carries the CAD control
-model instead of idealized link lengths. Hand positions from
-`get_hand_position_xyz` and all forward/inverse kinematics results are about
-**0.3 m lower in Z** than in 0.7.x for the same joint commands — a correction
-to match the physical robot, not a solver regression. The base frame is
-unchanged (foot point, Z up, REP-103). Measured palm positions in the published
-frame (mm):
+**Native model.** The bundled URDF is the native `pib_5s` export: 45 links,
+44 revolute joints, every joint named `dof_*`. Its zero pose is the robot's native
+zero — arms down along the body, elbows straight, palms inward, fingers open — and
+the SDK's chains (both arms, the head) run on it directly. Only the 26 driven joints
+are named by the API; the 18 finger followers stay in the model but outside every
+chain. Measured palm positions at the named postures (mm, published base frame;
+the origin is the export's `root` link on the shoulder axis plane):
 
-| arm | pose | 0.7.4 | 0.8.0 |
+| arm | pose | position |
+|---|---|---|
+| right | zero | -226.0, 0.0, -460.4 |
+| right | observe | -288.5, -407.0, 81.9 |
+| right | rest | -226.0, -113.3, -448.2 |
+| left | zero | 226.0, 0.0, -460.4 |
+| left | observe | 288.5, -407.0, 81.9 |
+| left | rest | 226.0, -113.3, -448.2 |
+
+Native limits, in degrees, straight from the export's `<limit>` elements (the loaded
+models enforce them, so IK never returns a posture outside them):
+
+| Chain | Joint | `dof_*` URDF joint | Limits |
 |---|---|---|---|
-| right | zero | -616.4, 27.7, 1030.6 | -609.1, 106.2, 731.7 |
-| right | observe | -81.2, 357.9, 822.1 | -150.3, 370.4, 537.5 |
-| left | zero | 626.2, 27.5, 994.5 | 509.2, 105.8, 711.8 |
-| right | travel zero→observe | 662.6 | 563.9 |
-| left | travel zero→observe | 650.2 | 562.1 |
+| both arms | shoulder vertical | `dof_shoulder_vertical_<side>` | 0 … 180 |
+| both arms | shoulder horizontal | `dof_shoulder_horizontal_<side>` | 0 … 180 |
+| both arms | upper-arm roll | `dof_upper_arm_<side>_rotation` | -90 … 90 |
+| both arms | elbow | `dof_elbow_<side>` | 0 … 135 |
+| both arms | forearm roll | `dof_lower_arm_<side>_rotation` | -90 … 90 |
+| both arms | wrist | `dof_wrist_<side>` | -30 … 30 |
+| head | pan | `dof_turn_head_motor` | -90 … 90 |
+| head | tilt | `dof_tilt_forward_motor` | -45 … 45 |
 
-**Left shoulder axes (since 0.9.0).** The two left shoulder joints had their sign inverted:
-the same joint vector turned the left arm against the right one, so a pose that should have
-mirrored the right arm landed on the other side of the body. Fixed by regenerating from the
-corrected `joints/mapping.json` (pib-3d v0.5.0). For the same joint input the left hand now
-sits up to **0.8 m away** from where 0.8.0 put it (mean 0.41 m over 200 sampled poses, zero at
-the zero pose) — those 0.8.0 poses were wrong, not merely different. Right arm and base frame
-are unchanged; the bundled URDF is again identical to the CAD control model, joint for joint.
+The head chain ends at `a81_motor_shaft` (the tilt motor's output shaft). The native
+export has no camera link, so `camera_pose` and `HeadKinematics` report that shaft
+frame, which is the rigid mount a camera sits on.
 
 ### Pose conversion
 
@@ -257,6 +273,9 @@ about ``Z``; converting **model → REP-103** applies ``+90`` degrees about ``Z`
 
 ``X_rep = -Y_model``, ``Y_rep = +X_model``, ``Z_rep = Z_model``.
 
+The export itself is already REP-103; :data:`pib_sdk.robot_model.BASE_FRAME_ALIGNMENT`
+turns its root frame into the model frame once at load.
+
 | API | Signature and behavior |
 |---|---|
 | `to_rep103` | `(value: pin.SE3 \| Sequence[float]) -> pin.SE3 \| np.ndarray`; maps a millimetre position or full pose (translation and rotation) from the model frame to REP-103. A 3-vector must have length three (`ValueError` otherwise). Returns the same kind (`SE3` in, `SE3` out; array in, array out). |
@@ -264,65 +283,44 @@ about ``Z``; converting **model → REP-103** applies ``+90`` degrees about ``Z`
 
 ### Effective joint rotation axes (zero configuration)
 
-Each URDF revolute joint declares ``<axis xyz="0 0 1"/>`` together with an
-``origin`` rpy pre-rotation. The **effective** rotation axis in the model base
-frame is the angular part of that joint's column in
-``pin.computeJointJacobians`` / ``pin.getJointJacobian(..., LOCAL_WORLD_ALIGNED)``
-at the neutral configuration (not the raw ``axis`` element).
+Each URDF revolute joint declares an ``<axis>`` together with an ``origin`` rpy
+pre-rotation. The **effective** rotation axis in the model base frame is the
+angular part of that joint's column in ``pin.computeJointJacobians`` /
+``pin.getJointJacobian(..., LOCAL_WORLD_ALIGNED)`` at the neutral configuration
+(not the raw ``axis`` element).
 
 | Chain | Joint | Effective axis in base (unit vector) |
 |---|---|---|
-| left arm | `shoulder_vertical_left` | ``[+1, 0, 0]`` |
-| left arm | `shoulder_horizontal_left` | ``[0, 0, +1]`` |
-| left arm | `upper_arm_left` | ``[-1, 0, 0]`` |
-| left arm | `elbow_left` | ``[0, -1, 0]`` |
-| left arm | `forearm_left` | ``[+0.811, +0.095, +0.577]`` (corrected; see PR-2055) |
-| left arm | `wrist_left` | ``[+√2/2, 0, -√2/2]`` |
-| right arm | `shoulder_vertical_right` | ``[-1, 0, 0]`` |
-| right arm | `shoulder_horizontal_right` | ``[0, 0, +1]`` |
-| right arm | `upper_arm_right` | ``[+1, 0, 0]`` |
-| right arm | `elbow_right` | ``[0, +1, 0]`` |
-| right arm | `forearm_right` | ``[-0.582, +0.095, +0.807]`` (corrected; see PR-2055) |
-| right arm | `wrist_right` | ``[+√2/2, 0, +√2/2]`` |
-| head | `head_horizontal` | ``[0, 0, -1]`` |
-| head | `head_vertical` | ``[-1, +0.0029, 0]`` (tilt link rpy) |
+| left arm | `dof_shoulder_vertical_left` | ``[-1, 0, 0]`` |
+| left arm | `dof_shoulder_horizontal_left` | ``[0, -1, 0]`` |
+| left arm | `dof_upper_arm_left_rotation` | ``[0, 0, +1]`` |
+| left arm | `dof_elbow_left` | ``[-1, 0, 0]`` |
+| left arm | `dof_lower_arm_left_rotation` | ``[0, 0, +1]`` |
+| left arm | `dof_wrist_left` | ``[0, +1, 0]`` |
+| right arm | `dof_shoulder_vertical_right` | ``[-1, 0, 0]`` |
+| right arm | `dof_shoulder_horizontal_right` | ``[0, +1, 0]`` |
+| right arm | `dof_upper_arm_right_rotation` | ``[0, 0, -1]`` |
+| right arm | `dof_elbow_right` | ``[-1, 0, 0]`` |
+| right arm | `dof_lower_arm_right_rotation` | ``[0, 0, -1]`` |
+| right arm | `dof_wrist_right` | ``[0, -1, 0]`` |
+| head | `dof_turn_head_motor` | ``[0, 0, +1]`` |
+| head | `dof_tilt_forward_motor` | ``[-1, 0, 0]`` |
 
 Read those vectors as **base-frame components at the neutral configuration, not
-as mechanical roles**. At the neutral configuration the whole arm is rotated, so
-a joint that mechanically rolls about the forearm's long axis still has diagonal
-components here. What each joint does relative to its own limb is measured as
-the angle between its axis and the next link's segment:
-
-| Joint | Angle axis/segment (raw URDF on disk) | Offset axis <-> segment | Mechanical role |
-|---|---|---|---|
-| `forearm_left` | 11.0° | 30.0 mm on a 157.3 mm segment | roll about the forearm's long axis |
-| `forearm_right` | 10.7° | 29.2 mm on a 157.1 mm segment | roll (mirrored) |
-| `wrist_left` | 80.5° | -- | bend, perpendicular to the forearm |
-
-**Withdrawn reading, and what the export actually contains.** An earlier version of
-this section claimed the roll axis was tilted ~11 deg from the forearm, because it
-compared the axis against the line between two joint **origins**. A revolute joint's
-origin may sit anywhere along its axis, so that line is gauge dependent and the claim did
-not hold. Measured gauge-free - angle and perpendicular distance between each pair of
-consecutive joint axes - the bundled URDF is clean and symmetric:
+as mechanical roles**. Measured gauge-free — angle and perpendicular distance
+between each pair of consecutive joint axes — the export is clean and symmetric:
 
 | Axis pair | Angle | Distance (left / right) |
 |---|---|---|
-| `shoulder_vertical` -> `shoulder_horizontal` | 90.00 deg | 0.00 / 0.00 mm |
-| `shoulder_horizontal` -> `upper_arm` | 90.00 deg | 0.00 / 0.00 mm |
-| `upper_arm` -> `elbow` | 90.00 deg | 21.00 / 21.00 mm |
-| `elbow` -> `forearm` | 90.00 deg | 21.00 / 21.00 mm |
-| `forearm` -> `wrist` | 90.00 deg | 15.00 / 15.00 mm |
+| shoulder vertical -> shoulder horizontal | 90.00 deg | 0.00 / 0.00 mm |
+| shoulder horizontal -> upper arm | 90.00 deg | 0.00 / 0.00 mm |
+| upper arm -> elbow | 90.00 deg | 21.00 / 21.00 mm |
+| elbow -> forearm | 90.00 deg | 21.00 / 21.00 mm |
+| forearm -> wrist | 90.00 deg | 0.00 / 0.00 mm |
 
-Two consequences worth keeping in mind. First, the arms are **exactly** mirror symmetric -
-every difference between left and right is 0.00 deg and 0.00 mm - so no per-side
-correction belongs in the load path. A load-time "axis correction" was briefly shipped
-for PR-2055 and did break that symmetry (it left the elbow-to-forearm axis distance at
-6.24 mm on one side and 34.65 mm on the other); it has been reverted. Second, the roll
-axis and the wrist axis are 15 mm apart as lines, so a 30 deg roll still displaces the
-wrist by about 7.8 mm in the model. Whether that is a real eccentricity of the mechanism
-is not settled: the operator sees the hand turn in place, which argues against it, and
-PR-2057 defines a hand frame that can be measured against.
+Every difference between the left and the right arm is 0.00 deg and 0.00 mm, so no
+per-side axis correction belongs in the load path: the only load-time transform is
+the base-frame alignment above, which is applied to the root placements only.
 
 ### IK failure types
 
@@ -342,9 +340,11 @@ Successful calls set `ChainKinematics.last_inverse_stats` to
 
 Measured position-only sweep (300 interior FK seeds per arm, `tolerance=1e-4`,
 `restarts=50`, seed 42, pinocchio 4.1 on the bundled URDF): both arms reached
-100% success; worst tip error 0.095–0.100 mm; median solve 1.5–2.6 ms, p95
-8.1–9.1 ms (median iterations 8–14, p95 19–21). Joint-space error vs the seed
-is not unique and is not gated.
+100% success; worst tip error 0.098 mm; median solve 9–10 ms, p95 21–24 ms
+(median iterations 9, p95 22). Joint-space error vs the seed is not unique and
+is not gated. Drawing seeds over the **full** limit range is harder: 1 of 300
+targets per arm converged only outside the limits and raised
+`InverseKinematicsJointLimitError`.
 
 ### `ChainKinematics`
 
@@ -385,17 +385,12 @@ propagate for invalid numeric values.
 
 `ArmKinematics(side: ArmSide | str = ArmSide.RIGHT)` selects a cached arm
 model. Invalid strings raise `ValueError`. `HeadKinematics()` selects the
-two-joint camera chain; its
+two-joint head chain; its
 `camera_pose(pan_rad: float = 0, tilt_rad: float = 0) -> pin.SE3` is forward
 kinematics for `turn_head_motor` then `tilt_forward_motor`; `camera_pose_deg`
-is the degree twin.
-
-The bundled URDF export places the camera optical axis toward the body; when
-the model is loaded, `robot_model` applies a one-time
-`CAMERA_FRAME_CORRECTION` (180° rotation about the camera link +Y axis) to
-`urdf_camera_link`. `camera_pose` and `HeadKinematics.camera_pose` therefore
-return poses in that **corrected** camera frame (optical +Z outward on the
-``-Y`` front). Remove this layer when PR-2045 lands.
+is the degree twin. The native export carries no camera link, so both report
+the tip frame of the head chain, `a81_motor_shaft` — the tilt motor's output
+shaft and the rigid mount a camera sits on.
 
 ### Convenience functions and compatibility classes
 
@@ -405,10 +400,10 @@ return poses in that **corrected** camera frame (optical +Z outward on the
 | `fk_deg` | Same with joint angles in degrees. |
 | `ik` | `(side, *, xyz, rpy_rad=None, **solver_options) -> np.ndarray`; forwards options and errors to `ChainKinematics.inverse`. |
 | `ik_deg` | Same with `rpy_deg`; returns degrees. |
-| `camera_pose` | `(pan_rad=0.0, tilt_rad=0.0) -> pin.SE3`; one-call head FK in the corrected camera frame (see above). |
+| `camera_pose` | `(pan_rad=0.0, tilt_rad=0.0) -> pin.SE3`; one-call head FK in the head-shaft frame (see above). |
 | `camera_pose_deg` | Same with pan/tilt in degrees. |
 | `get_hand_position_xyz_deg` | Same, taking and returning degrees. |
-| `get_hand_position_xyz` | `(side, *, telemetry_host="localhost", telemetry_port=9090, telemetry=None) -> tuple[float, float, float]` with radians; reads the six last-commanded motor angles and returns hand-tip XYZ in mm. It owns a temporary `Telemetry` only when none is supplied. Raises `KeyError` for missing readings plus connection/service/model errors. This is not encoder feedback. |
+| `get_hand_position_xyz` | `(side, *, telemetry_host="localhost", telemetry_port=9090, telemetry=None) -> tuple[float, float, float]` with radians; reads the six published joint angles from `/joint_states` (via the telemetry `get_positions_deg` wrapper) and returns hand-tip XYZ in mm. It owns a temporary `Telemetry` only when none is supplied. Raises `KeyError` for missing readings plus connection/timeout/model errors. |
 | `FK` | `(side=ArmSide.RIGHT)` compatibility wrapper. `pose(q_rad) -> pin.SE3` calls arm FK, `pose_deg(q_deg)` takes degrees; `joint_names` is captured at construction. |
 | `IK` | `(side=ArmSide.RIGHT)` compatibility wrapper. `solve(...)` maps old option names to `inverse` and returns radians, `solve_deg(...)` returns degrees; errors propagate. |
 
@@ -416,16 +411,17 @@ return poses in that **corrected** camera frame (optical +Z outward on the
 from pib_sdk import ArmKinematics
 
 arm = ArmKinematics("right")
-q_deg = arm.inverse([-400, 100, 900])
-print(arm.motor_names, arm.forward(q_deg).translation)
+q_deg = arm.inverse_deg([0, -300, 0])
+print(arm.motor_names, arm.forward_deg(q_deg).translation)
 ```
 
 ---
 
 ## `pib_sdk.robot_model`
 
-This module loads the bundled V3 URDF through Pinocchio, locks unrelated
-joints, and scales fixed translations from metres to millimetres.
+This module loads the bundled native `pib_5s` URDF through Pinocchio, aligns the
+export's root frame to the published base frame, locks unrelated joints, and
+scales fixed translations from metres to millimetres.
 
 `ArmSide` is a string enum with `RIGHT = "right"` and `LEFT = "left"`.
 `coerce_arm_side(side: ArmSide | str) -> ArmSide` accepts case-insensitive
@@ -576,28 +572,55 @@ Two node behaviours worth knowing, both measured:
 
 ---
 
+## `pib_sdk.joint_limits`
+
+The release joint table bundled as `data/joints.json`: the 26 driven joint keys,
+their URDF names (`dof_<key>`), mechanical limits, zero and ratio. This is the
+SDK-side authority for what a joint may be commanded to before the backend
+calibration is applied.
+
+```python
+from pib_sdk.joint_limits import limits_rad, validate_rad
+
+limits_rad("wrist_left")        # (-0.523599, 0.523599)
+validate_rad("wrist_left", 0.1) # 0.1
+```
+
+`JointLimitError` is raised when a value is outside the mechanical range;
+`JointDefinition` carries one joint's `key`, `urdf_joint`, `lower_rad`,
+`upper_rad`, `zero_rad` and `ratio`. `JointDefinition.limits_rad` returns the
+range and `JointDefinition.contains(value)` answers the range check.
+`joint_definition(key)` looks one up, `limits_rad(key)` returns its range,
+`urdf_joint(key)` its `dof_` name and `validate_rad(key, value)` validates a
+position (returning it unchanged or raising `JointLimitError` naming the key,
+value and interval).
+
+---
+
 ## `pib_sdk.telemetry`
 
 `Telemetry` mirrors `Write`'s connection pattern, but for reading rather than
-commanding. It wraps the only two motor values pib-backend actually publishes:
+commanding. It wraps the two values the robot publishes:
 
 ```python
 from pib_sdk.telemetry import Telemetry
 
 telemetry = Telemetry(host="localhost")
-print(telemetry.get_position_deg("elbow_right"))          # last commanded angle
-print(telemetry.get_positions_deg(["elbow_right", "wrist_right"]))  # batch
+print(telemetry.get_position_rad("elbow_right"))          # radians
+print(telemetry.get_positions_rad(["elbow_right", "wrist_right"]))  # batch
+print(telemetry.get_position_deg("dof_elbow_right"))       # same joint, degrees
 print(telemetry.get_current_ma("elbow_right"))             # latest current draw (mA)
 telemetry.subscribe_current(lambda name, ma: print(name, ma))
 telemetry.close()
 ```
 
-> **`get_position_deg` is not live sensor feedback.** It reports the last
-> position *commanded* — by you or anyone else — via the `get_joint_position`
-> service. pib-backend never publishes true physical position feedback over
-> rosbridge or REST (its internal `get_current_position()` reading, backed by
-> the servo's encoder, is only used by the robot's own startup-pose logic).
-> This won't detect a stall or a hand-moved joint.
+> **`get_position_rad` reads the last `/joint_states` message.** The robot
+> publishes `sensor_msgs/JointState` with every driven joint under its URDF
+> name (`dof_<key>`) and its angle in radians; `Telemetry` caches that message
+> and answers from the cache, waiting up to `timeout` for a joint that has not
+> been published yet. Both `dof_<key>` and the stable `<key>` are accepted.
+> Radians are canonical; `get_position_deg`/`get_positions_deg` are explicit
+> degree wrappers over the same values.
 >
 > **`get_current_ma` is genuine live telemetry** — electrical current in
 > milliamps (Tinkerforge Servo Bricklet units), pushed ~4×/second per
@@ -607,23 +630,29 @@ telemetry.close()
 > for a continuous stream instead of one-shot reads.
 >
 > These two values arrive over fundamentally different channels (position is
-> pulled on demand via a service call, current is pushed continuously over a
-> topic) — see the diagram at
-> [docs/ARCHITECTURE.md § telemetry](ARCHITECTURE.md#deep-dive-telemetry--pull-vs-push).
+> pushed on a topic and read from a cache, current is pushed on a different
+> topic and read from its own cache) — see the diagram at
+> [docs/ARCHITECTURE.md § telemetry](ARCHITECTURE.md#deep-dive-telemetry--two-pushed-caches).
 
 `Telemetry(host="localhost", port=9090,
-get_position_service="get_joint_position",
+joint_states_topic="joint_states",
 motor_current_topic="motor_current")` connects immediately and raises
-`ConnectionError` after five seconds. It owns a background current
-subscription. Use a context manager or `close() -> None`.
+`ConnectionError` after five seconds. It owns two background subscriptions.
+Use a context manager or `close() -> None`.
 
 | Method | Parameters and return | Errors |
 |---|---|---|
-| `get_position_deg(motor_name, timeout=5.0)` | motor firmware name; returns last commanded `float` degrees | `ValueError` if rejected; service exceptions propagate |
-| `get_positions_deg(motor_names, timeout=5.0)` | iterable of names; sequentially returns `dict[str, float]` | first per-motor error propagates |
+| `get_position_rad(joint_name, timeout=5.0)` | `dof_<key>` or `<key>`; returns the last published `float` radians | `ValueError` naming an unknown joint; `TimeoutError` if unpublished within `timeout` |
+| `get_positions_rad(joint_names, timeout=5.0)` | iterable of names; sequentially returns `dict[str, float]` keyed as given | first per-joint error propagates |
+| `get_position_deg(joint_name, timeout=5.0)` | same, converted with `math.degrees` | as `get_position_rad` |
+| `get_positions_deg(joint_names, timeout=5.0)` | same, converted with `math.degrees` | as `get_positions_rad` |
 | `get_current_ma(motor_name, timeout=2.0)` | waits for and returns cached `int` milliamps | `TimeoutError` if unseen |
 | `subscribe_current(callback)` | registers `callback(name: str, current_ma: int) -> None` | callback exceptions occur on the topic callback thread |
 | `unsubscribe_current(callback)` | removes the callback if present; returns `None` | no error if absent |
+
+`pib_sdk.telemetry.stable_joint_key(name)` maps `dof_<key>` and `<key>` to
+`<key>`; `known_joint_key(name)` does the same but raises `ValueError` for a
+name outside the release joint table.
 
 ---
 
@@ -649,7 +678,8 @@ raw REST shape, or for a route this SDK doesn't wrap yet.
 
 | Resource | Methods |
 |---|---|
-| Poses | `list_poses`, `get_pose_by_name`, `get_motor_positions`, `create_pose`, `rename_pose`, `update_motor_positions`, `delete_pose` |
+| Poses | `list_poses`, `get_pose_by_name`, `get_pose_joints`, `create_pose_from_joints`, `get_motor_positions`, `create_pose`, `rename_pose`, `update_motor_positions`, `delete_pose` |
+| Joints | `list_joints` |
 | Programs | `list_programs`, `get_program`, `create_program`, `rename_program`, `delete_program`, `get_program_code`, `set_program_code` |
 | Button bindings | `list_button_programs`, `set_button_programs` |
 | Motors | `list_motors`, `get_motor_settings`, `update_motor_settings` |
@@ -669,7 +699,8 @@ returns:
 
 | Methods | Signatures and return values |
 |---|---|
-| Poses | `list_poses() -> list[dict]`; `get_pose_by_name(name: str) -> dict`; `get_motor_positions(pose_id: str) -> list[dict]`; `create_pose(name: str, motor_positions: list[dict]) -> dict`; `rename_pose(pose_id: str, name: str) -> dict`; `update_motor_positions(pose_id: str, motor_positions: list[dict]) -> dict`; `delete_pose(pose_id: str) -> None` |
+| Poses | `list_poses() -> list[dict]`; `get_pose_by_name(name: str) -> dict`; `get_pose_joints(pose_id: str) -> list[dict]`; `create_pose_from_joints(name: str, values: dict[str, float]) -> dict`; `get_motor_positions(pose_id: str) -> list[dict]`; `create_pose(name: str, motor_positions: list[dict]) -> dict`; `rename_pose(pose_id: str, name: str) -> dict`; `update_motor_positions(pose_id: str, motor_positions: list[dict]) -> dict`; `delete_pose(pose_id: str) -> None` |
+| Joints | `list_joints() -> list[dict]`, each `{key, urdfJoint, minRad, maxRad, verified, ...}` |
 | Programs | `list_programs() -> list[dict]`; `get_program(program_number: str) -> dict`; `create_program(name: str) -> dict`; `rename_program(program_number: str, name: str) -> dict`; `delete_program(program_number: str) -> None`; `get_program_code(program_number: str) -> str`; `set_program_code(program_number: str, code_visual: str) -> None` |
 | Buttons | `list_button_programs() -> list[dict]`; `set_button_programs(updates: list[dict]) -> list[dict]`, where each update has `brickletNumber` and nullable `programNumber` |
 | Motors | `list_motors() -> list[dict]`; `get_motor_settings(name: str) -> dict`; `update_motor_settings(name: str, settings: dict) -> dict` |
@@ -698,7 +729,7 @@ from pib_sdk.robot import Robot
 with Robot(host="pib.local") as robot:
     robot.write.move(right_arm, -30.0)
     robot.speak.say("moving my arm")
-    print(robot.telemetry.get_position_deg("shoulder_vertical_right"))
+    print(robot.telemetry.get_position_rad("shoulder_vertical_right"))
     print(robot.backend.list_poses())
 ```
 
@@ -815,41 +846,41 @@ play_pose_sequence_timed(
     writer, backend, [("wave_hello", 1.5), ("rest", 0.5)]
 )
 
-# The other direction: read the robot's current commanded angles and save
-# them to Cerebra as a new pose.
+# The other direction: read the robot's current joint angles and save them to
+# Cerebra as a new pose.
 telemetry = Telemetry(host="localhost")
 save_current_pose(telemetry, backend, "my_new_pose", motor_names=["elbow_right", "wrist_right"])
 ```
 
-`get_pose`/`set_pose` accept either `name=` or `pose_id=`. Motor angles come
-back in **degrees**, converted from pib-backend's internal hundredths-of-a-
-degree units (confirmed against pib-backend's own `startup_pose_executor.py`,
-which forwards a pose's stored value straight into a joint-trajectory command
-with no scaling — same units `Write` already uses).
+`get_pose`/`set_pose` accept either `name=` or `pose_id=`. Poses are in joint
+space: angles come back in **radians**, keyed by the stable joint key
+(`elbow_right`), read from `GET /pose/<pose_id>/joints`. Degrees are only
+produced by an explicit `math.degrees` call on the caller's side.
 
 `PoseSummary(pose_id: str, name: str, deletable: bool)` identifies a pose
 without values. `Pose(pose_id: str, name: str, deletable: bool,
-motor_angles_deg: dict[str, float])` contains angles keyed by firmware motor
-name. Both are immutable dataclasses.
+joint_angles_rad: dict[str, float])` contains radians keyed by joint. Both are
+immutable dataclasses.
 
 | Function | Signature / result | Errors and semantics |
 |---|---|---|
 | `list_poses` | `(backend) -> list[PoseSummary]` | backend/shape errors propagate |
 | `get_pose` | `(backend, *, name=None, pose_id=None) -> Pose` | exactly one selector is required (`ValueError`); an unknown ID raises `ValueError`; REST errors propagate |
-| `apply_pose` | `(writer, pose) -> bool` | sends one vector `Write.move`; its errors/result propagate |
-| `set_pose` | `(writer, backend, *, name=None, pose_id=None) -> Pose` | fetches and applies; returns the pose even if `Write.move` returns `False` |
+| `apply_pose` | `(writer, pose) -> bool` | sends one vector `Write.move_rad`; its errors/result propagate |
+| `set_pose` | `(writer, backend, *, name=None, pose_id=None) -> Pose` | fetches and applies; returns the pose even if `Write.move_rad` returns `False` |
 | `play_pose_sequence` | `(writer, backend, sequence: Sequence[tuple[str, float]], *, by="name") -> None` | each duration is a post-move hold in seconds; non-positive holds do not sleep; `by` must be `"name"` or `"pose_id"` |
-| `play_pose_sequence_timed` | `(writer, backend, schedule: Sequence[tuple[str, float]], *, by="name") -> None` | each duration is time for that leg; empty input is a no-op; invalid `by`, empty pose motor sets, negative cumulative times, and fetch errors can raise |
-| `save_current_pose` | `(telemetry, backend, name: str, motor_names: Iterable[str]) -> Pose` | reads last-commanded degrees, converts to internal units, creates and returns a pose; telemetry/REST errors propagate |
+| `play_pose_sequence_timed` | `(writer, backend, schedule: Sequence[tuple[str, float]], *, by="name") -> None` | each duration is time for that leg; empty input is a no-op; invalid `by`, empty pose joint sets, negative cumulative times, and fetch errors can raise |
+| `save_current_pose` | `(telemetry, backend, name: str, motor_names: Iterable[str]) -> Pose` | reads radians from `/joint_states`, posts `{joint: rad}` via `create_pose_from_joints`, and returns a pose; telemetry/REST errors propagate |
 
 `play_pose_sequence_timed` fetches all poses, creates the first-seen union of
-their motors, carries missing later motors forward, and backfills missing
-earlier motors with their first known values. It sums per-leg durations into
-absolute `time_from_start` and sends one `Write.send_timed_trajectory` call.
-The backend's software controller uses monotone cubic Hermite interpolation
-and blends through via-points. The function currently returns `None` and does
-not surface a `False` result from the writer. Use positive leg durations; the
-SDK validates only negative cumulative times at the final conversion layer.
+their joints, carries missing later joints forward, and backfills missing
+earlier joints with their first known values. It sums per-leg durations into
+absolute `time_from_start` and sends one `Write.send_timed_trajectory_rad`
+call. The backend's software controller uses monotone cubic Hermite
+interpolation and blends through via-points. The function currently returns
+`None` and does not surface a `False` result from the writer. Use positive leg
+durations; the SDK validates only negative cumulative times at the final
+conversion layer.
 
 ---
 

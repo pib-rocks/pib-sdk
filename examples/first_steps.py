@@ -15,7 +15,7 @@ def main() -> None:
     args = parser.parse_args()
 
     with Robot(host=args.host) as robot:
-        print("last commanded degrees:", robot.telemetry.get_position_deg(args.motor))
+        print("last published joint angle (rad):", robot.telemetry.get_position_rad(args.motor))
         try:
             print("current milliamps:", robot.telemetry.get_current_ma(args.motor))
         except TimeoutError as error:

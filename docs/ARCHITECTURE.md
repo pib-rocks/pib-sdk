@@ -17,7 +17,7 @@ approximated.
 - [Deep dive: kinematics, Pinocchio, and the escape hatch](#deep-dive-kinematics-pinocchio-and-the-escape-hatch)
 - [Deep dive: running a Blockly program](#deep-dive-running-a-blockly-program)
 - [Deep dive: poses — apply vs. save](#deep-dive-poses--apply-vs-save)
-- [Deep dive: telemetry — pull vs. push](#deep-dive-telemetry--pull-vs-push)
+- [Deep dive: telemetry — two pushed caches](#deep-dive-telemetry--two-pushed-caches)
 - [Deep dive: IMU — latest sample over `/imu`](#deep-dive-imu--latest-sample-over-imu)
 
 ---
@@ -155,9 +155,9 @@ flowchart TD
 | # | Pattern | Code shape | Used by |
 |---|---|---|---|
 | 1 | REST | `self._request("GET", "/pose")` → immediate JSON | `BackendClient` (poses, programs, buttons, motors, camera settings, personalities, chats) |
-| 2 | ROS2 service call | `service.call(roslibpy.ServiceRequest({...}), timeout=...)` → blocks for one response | `Write.set`/`Write.move`/`Write.send_timed_trajectory` (`/apply_motor_settings`, `/apply_joint_trajectory`), `Speak.say` (`play_audio_from_speech`), `Models.list_models`/`start_model`/`stop_model`/`stop_all_models` (`list_models`, `start_model`, `stop_model`), `Telemetry.get_position_deg` (`get_joint_position`), `Programs.start`/`stop` (`proxy_run_program_start/stop`), `Assistant.*` (all four assistant services), `Camera.get_snapshot_bytes`/`get_depth_frame`/`get_distance_at_px` (camera services), `Relay.set` (`set_solid_state_relay_state`) |
+| 2 | ROS2 service call | `service.call(roslibpy.ServiceRequest({...}), timeout=...)` → blocks for one response | `Write.set`/`Write.move_rad`/`Write.send_timed_trajectory_rad` (`/apply_motor_settings`, `/apply_joint_trajectory`), `Speak.say` (`play_audio_from_speech`), `Models.list_models`/`start_model`/`stop_model`/`stop_all_models` (`list_models`, `start_model`, `stop_model`), `Programs.start`/`stop` (`proxy_run_program_start/stop`), `Assistant.*` (all four assistant services), `Camera.get_snapshot_bytes`/`get_depth_frame`/`get_distance_at_px` (camera services), `Relay.set` (`set_solid_state_relay_state`) |
 | 3a | ROS2 topic, publish | `topic.publish(roslibpy.Message({...}))` → no response | `Display.show_*`/`clear` (`display_image`) — the **only** fire-and-forget publish in this SDK |
-| 3b | ROS2 topic, subscribe | `topic.subscribe(callback)` → callback fires per message, forever until unsubscribed | `Telemetry.subscribe_current`/`get_current_ma` (`motor_current`), `Programs.run` (`proxy_run_program_feedback/result/status`), `Relay.get_state`/`subscribe` (`solid_state_relay_state`), `Write`'s opt-in `verify_echo` (`/joint_trajectory`, `/motor_settings`), `IMU.latest` (`/imu`, cache only — no user callbacks) |
+| 3b | ROS2 topic, subscribe | `topic.subscribe(callback)` → callback fires per message, forever until unsubscribed | `Telemetry.get_position_rad`/`get_positions_rad` (`/joint_states`, cache only), `Telemetry.subscribe_current`/`get_current_ma` (`motor_current`), `Programs.run` (`proxy_run_program_feedback/result/status`), `Relay.get_state`/`subscribe` (`solid_state_relay_state`), `Write`'s opt-in `verify_echo` (`/joint_trajectory`, `/motor_settings`), `IMU.latest` (`/imu`, cache only — no user callbacks) |
 
 Note that `Write.move()` is a **service call**, not a topic publish — it's
 easy to assume otherwise since "move" sounds like a fire-and-forget command.
@@ -413,21 +413,23 @@ sequenceDiagram
 
     Note over U,W: set_pose() / play_pose_sequence() stop-and-hold path
     U->>BE: GET /pose/by-name/{name}
-    BE-->>U: {poseId, motorPositions: [{motorName, position}, ...]}
-    U->>W: move(motor_name, angle_deg, ...)
+    BE-->>U: {poseId, name, deletable}
+    U->>BE: GET /pose/{poseId}/joints
+    BE-->>U: {poseId, name, joints: [{key, urdfJoint, rad}, ...]}
+    U->>W: move_rad(joint_key, angle_rad, ...)
     W->>RB: ApplyJointTrajectory (service call)
     RB-->>W: {successful}
 
     Note over U,BE: save_current_pose() (the reverse direction)
-    U->>RB: get_joint_position(joint_name) via Telemetry, once per motor
-    RB-->>U: {position}
-    U->>BE: POST /pose {name, motorPositions}
+    U->>RB: /joint_states via Telemetry (one cached JointState)
+    RB-->>U: {name: [dof_<key>, ...], position: [rad, ...]}
+    U->>BE: POST /pose/joints {name, joints: {key: rad}}
     BE-->>U: {poseId, name, deletable}
 ```
 
 `play_pose_sequence` repeats this loop with a `time.sleep` between poses and
 therefore stops at each pose. `play_pose_sequence_timed` instead fetches the
-poses, unions their motor names, converts each per-leg duration into
+poses, unions their joint keys, converts each per-leg duration into
 cumulative `time_from_start`, and sends one multi-point trajectory:
 
 ```mermaid
@@ -440,11 +442,11 @@ sequenceDiagram
 
     U->>P: play_pose_sequence_timed([(pose, leg_seconds), ...])
     loop each saved pose
-        P->>BE: fetch pose and motor positions
-        BE-->>P: angles in internal units
+        P->>BE: GET /pose/{id}/joints
+        BE-->>P: joints in radians
     end
-    P->>P: union motors, fill missing values,<br/>accumulate absolute times
-    P->>W: send_timed_trajectory(joints, waypoints)
+    P->>P: union joints, fill missing values,<br/>accumulate absolute times
+    P->>W: send_timed_trajectory_rad(joints, waypoints)
     W->>TC: one multi-point JointTrajectory
     TC->>TC: monotone cubic Hermite interpolation
     Note over TC: blends through via-points
@@ -452,18 +454,18 @@ sequenceDiagram
 
 ---
 
-## Deep dive: telemetry — pull vs. push
+## Deep dive: telemetry — two pushed caches
 
-`Telemetry`'s two values come from pib-backend in fundamentally different
-ways, which is why one method call blocks briefly and the other reads from
-a background cache:
+`Telemetry`'s two values come from different topics. Both are pushed by the
+robot and both are answered from a background cache:
 
 ```mermaid
 flowchart LR
-    subgraph POS["Position -- pull, on demand"]
+    subgraph POS["Position -- push to cache, wait for a joint"]
         direction LR
-        T1["get_position_deg()"] -->|"get_joint_position\nservice call"| RB1["rosbridge"] --> M1["motor control node"]
-        M1 -->|"last COMMANDED target,\nnot a sensor reading"| RB1 --> T1
+        M1["joint state publisher"] -->|"sensor_msgs/JointState\non /joint_states, radians"| RB1["rosbridge"]
+        RB1 -->|"internal subscribe only"| C1["name -> radians cache"]
+        C1 -->|"get_position_rad() /\nget_positions_rad()\nwaits up to timeout for a key"| T1["your script"]
     end
 
     subgraph CUR["Current -- push, continuous"]
@@ -473,13 +475,13 @@ flowchart LR
     end
 ```
 
-`get_position_deg` answers "what did I last **tell** this motor to do" —
-pib-backend's true encoder-backed position read exists internally
-(`Motor.get_current_position()`) but is never published over rosbridge or
-REST, so it can't detect a stall or a hand-moved joint. `get_current_ma` is
-genuine live telemetry (electrical current, in milliamps); a motor with no
-current bricklet wired up simply never appears on the topic, which is
-steady state, not a bug.
+The position cache is refreshed on every `/joint_states` message and keyed by
+the stable joint key, so both `dof_<key>` and `<key>` spellings resolve to the
+same value; a name outside the release joint table raises `ValueError`, and a
+known joint that has not been published yet raises `TimeoutError` once
+`timeout` elapses. `get_current_ma` is genuine live telemetry (electrical
+current, in milliamps); a motor with no current bricklet wired up simply never
+appears on the topic, which is steady state, not a bug.
 
 ---
 

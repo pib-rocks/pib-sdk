@@ -32,9 +32,9 @@ Needs a live robot.
 
 2. Confirm that `pib.local:9090` (rosbridge) and `pib.local:5000`
    (pib-backend) are reachable from the same trusted network.
-3. Read telemetry before moving. Position is the last commanded target, not
-   encoder feedback; current is real milliamps and can time out when that
-   motor has no connected current bricklet.
+3. Read telemetry before moving. Position is the last `/joint_states` value
+   the robot published, in radians; current is real milliamps and can time out
+   when that motor has no connected current bricklet.
 4. Enable defaults and move one motor through a small angle:
 
    ```python
@@ -42,7 +42,7 @@ Needs a live robot.
 
    with Robot(host="pib.local") as robot:
        name = "elbow_right"
-       print("commanded degrees:", robot.telemetry.get_position_deg(name))
+       print("joint angle (rad):", robot.telemetry.get_position_rad(name))
        if not robot.write.set(name, default=True, velocity=3000):
            raise RuntimeError("motor settings were rejected")
        if not robot.write.move(name, 10.0):
@@ -68,13 +68,13 @@ Kinematics works offline; sending the result needs a live robot.
 from pib_sdk import ArmKinematics, Write, right_arm
 
 arm = ArmKinematics("right")
-target_mm = [-400.0, 100.0, 900.0]
-q_deg = arm.inverse(target_mm)
-reached = arm.forward(q_deg).translation
+target_mm = [0.0, -300.0, 0.0]
+q_deg = arm.inverse_deg(target_mm)
+reached = arm.forward_deg(q_deg).translation
 print(dict(zip(arm.motor_names, q_deg)), reached)
 
 with Write(host="pib.local") as writer:
-    if not writer.move(right_arm, *q_deg):
+    if not writer.move_deg(right_arm, *q_deg):
         raise RuntimeError("move rejected")
 ```
 
@@ -86,8 +86,8 @@ first.
 
 Needs a live robot and pib-backend.
 
-1. Choose the motors to save. `save_current_pose` reads last-commanded
-   targets, not hand-moved physical positions.
+1. Choose the joints to save. `save_current_pose` reads the last
+   `/joint_states` positions the robot published, in radians.
 2. Save a named pose to the same store Cerebra uses.
 3. For explicit stops, use `play_pose_sequence` with a hold after each pose.
 4. For continuous motion, use `play_pose_sequence_timed`. Each number is the
