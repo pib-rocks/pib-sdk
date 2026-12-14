@@ -31,14 +31,14 @@ BUNDLED_URDF = REPO_ROOT / "src" / "pib_sdk" / "data" / "pib_model.urdf"
 
 ZERO_Q = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 
-# Measured zero pose (mm) on the bundled native pib_5s export. Native zero is
-# arms-down, so the palms sit beside the hips, below the shoulder axis at the origin.
+# Measured zero pose (mm) on the bundled native pib_5s export in REP-103
+# base_footprint (+X forward, +Y left, +Z up, z=0 at zero-pose fingertip floor).
 ZERO_PALM_MM = {
-    ArmSide.LEFT: np.array([226.0001, 0.0002, -460.4500]),
-    ArmSide.RIGHT: np.array([-225.9987, 0.0002, -460.4500]),
+    ArmSide.LEFT: np.array([-0.0002, 226.0001, 191.9500]),
+    ArmSide.RIGHT: np.array([-0.0002, -225.9987, 191.9500]),
 }
 # The export has no camera link; the head tip is the tilt motor's output shaft.
-ZERO_HEAD_MM = np.array([-41.4998, -48.0002, 167.5000])
+ZERO_HEAD_MM = np.array([48.0002, -41.4998, 819.9000])
 
 # Native joint limits in degrees, keyed by URDF joint name (from the export's <limit>).
 NATIVE_LIMITS_DEG = {
@@ -58,24 +58,24 @@ NATIVE_LIMITS_DEG = {
     "dof_tilt_forward_motor": (-45.0, 45.0),
 }
 
-# Effective joint rotation axes in the model base frame at the neutral configuration,
+# Effective joint rotation axes in the REP-103 base frame at the neutral configuration,
 # read from the joint's Jacobian column (the raw <axis> element is a local, pre-rotated
 # vector and does not describe the motion in the base frame).
 EFFECTIVE_AXES = {
-    "dof_shoulder_vertical_left": np.array([-1.0, 0.0, 0.0]),
-    "dof_shoulder_horizontal_left": np.array([0.0, -1.0, 0.0]),
+    "dof_shoulder_vertical_left": np.array([0.0, -1.0, 0.0]),
+    "dof_shoulder_horizontal_left": np.array([1.0, 0.0, 0.0]),
     "dof_upper_arm_left_rotation": np.array([0.0, 0.0, 1.0]),
-    "dof_elbow_left": np.array([-1.0, 0.0, 0.0]),
+    "dof_elbow_left": np.array([0.0, -1.0, 0.0]),
     "dof_lower_arm_left_rotation": np.array([0.0, 0.0, 1.0]),
-    "dof_wrist_left": np.array([0.0, 1.0, 0.0]),
-    "dof_shoulder_vertical_right": np.array([-1.0, 0.0, 0.0]),
-    "dof_shoulder_horizontal_right": np.array([0.0, 1.0, 0.0]),
+    "dof_wrist_left": np.array([-1.0, 0.0, 0.0]),
+    "dof_shoulder_vertical_right": np.array([0.0, -1.0, 0.0]),
+    "dof_shoulder_horizontal_right": np.array([-1.0, 0.0, 0.0]),
     "dof_upper_arm_right_rotation": np.array([0.0, 0.0, -1.0]),
-    "dof_elbow_right": np.array([-1.0, 0.0, 0.0]),
+    "dof_elbow_right": np.array([0.0, -1.0, 0.0]),
     "dof_lower_arm_right_rotation": np.array([0.0, 0.0, -1.0]),
-    "dof_wrist_right": np.array([0.0, -1.0, 0.0]),
+    "dof_wrist_right": np.array([1.0, 0.0, 0.0]),
     "dof_turn_head_motor": np.array([0.0, 0.0, 1.0]),
-    "dof_tilt_forward_motor": np.array([-1.0, 0.0, 0.0]),
+    "dof_tilt_forward_motor": np.array([0.0, -1.0, 0.0]),
 }
 
 
@@ -215,21 +215,22 @@ def test_head_rotation_is_proper_orthonormal():
 def test_zero_pose_hands_hang_beside_the_hips():
     """At native zero both arms hang down along the body, elbows straight.
 
-    The palms therefore sit well below the shoulder axis at the model origin, only a
-    hand's width to each side and almost on the body's mid sagittal plane.
+    In REP-103 base_footprint (z=0 at zero-pose fingertip floor), the palms sit
+    beside the hips at z ~ 192 mm, on the mid-frontal plane (x ~ 0) and symmetric
+    in Y (+Y left, -Y right).
     """
     for side, sign in ((ArmSide.LEFT, 1.0), (ArmSide.RIGHT, -1.0)):
         x, y, z = fk(side, ZERO_Q).translation
-        assert -480.0 < z < -430.0, f"{side}: palm at {z:.0f} mm, expected hip height"
-        assert 200.0 < sign * x < 250.0, f"{side}: palm only {abs(x):.0f} mm off centre"
-        assert abs(y) < 2.0, f"{side}: palm {y:.1f} mm forward/behind the mid plane"
+        assert 170.0 < z < 215.0, f"{side}: palm at z={z:.0f} mm, expected ~192 mm"
+        assert 200.0 < sign * y < 250.0, f"{side}: palm only {abs(y):.0f} mm off centre"
+        assert abs(x) < 2.0, f"{side}: palm {x:.1f} mm forward/behind the mid plane"
 
 
-def test_left_palm_on_positive_x_right_on_negative_x():
-    left_x = fk(ArmSide.LEFT, ZERO_Q).translation[0]
-    right_x = fk(ArmSide.RIGHT, ZERO_Q).translation[0]
-    assert left_x > 0.0
-    assert right_x < 0.0
+def test_left_palm_on_positive_y_right_on_negative_y():
+    left_y = fk(ArmSide.LEFT, ZERO_Q).translation[1]
+    right_y = fk(ArmSide.RIGHT, ZERO_Q).translation[1]
+    assert left_y > 0.0
+    assert right_y < 0.0
 
 
 def test_head_tip_regression():
@@ -239,18 +240,18 @@ def test_head_tip_regression():
 
 
 def test_head_tilt_axis_is_lateral_and_pan_turns_about_vertical():
-    """The head shaft frame must keep +Z up at neutral and tilt about the lateral axis."""
+    """The head shaft frame must keep +Z up at neutral and tilt about the lateral (Y) axis."""
     at_zero = camera_pose()
     np.testing.assert_allclose(
         at_zero.rotation @ np.array([0.0, 0.0, 1.0]), [0.0, 0.0, 1.0], atol=1e-4
     )
 
     tilted = camera_pose(tilt_deg=45.0)
-    # A positive tilt rotates the shaft's +Z about the model's -Y axis, so the component
-    # along the model +Y grows while X stays put: the rotation axis is lateral.
+    # A positive tilt rotates the shaft's +Z about -Y (REP-103), so X tilts
+    # backward (-X) while Y stays put: the rotation axis is lateral.
     shaft_direction = tilted.rotation @ np.array([0.0, 0.0, 1.0])
-    assert shaft_direction[0] == pytest.approx(0.0, abs=1e-5)
-    assert shaft_direction[1] == pytest.approx(np.sin(np.pi / 4), abs=1e-5)
+    assert shaft_direction[0] == pytest.approx(-np.sin(np.pi / 4), abs=1e-5)
+    assert shaft_direction[1] == pytest.approx(0.0, abs=1e-5)
     assert shaft_direction[2] == pytest.approx(np.cos(np.pi / 4), abs=1e-5)
 
     panned = camera_pose(pan_deg=90.0)

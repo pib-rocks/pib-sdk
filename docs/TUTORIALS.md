@@ -68,7 +68,7 @@ Kinematics works offline; sending the result needs a live robot.
 from pib_sdk import ArmKinematics, Write, right_arm
 
 arm = ArmKinematics("right")
-target_mm = [0.0, -300.0, 0.0]
+target_mm = [250.0, -220.0, 450.0]
 q_deg = arm.inverse_deg(target_mm)
 reached = arm.forward_deg(q_deg).translation
 print(dict(zip(arm.motor_names, q_deg)), reached)

@@ -19,14 +19,15 @@ from pib_sdk.robot_model import ArmSide
 
 SIDES = [ArmSide.RIGHT, ArmSide.LEFT]
 
-# Palm positions at native zero (mm), measured from the bundled URDF. Native zero is
-# arms-down: palms beside the hips, below the shoulder axis at the model origin.
+# Palm positions at native zero (mm) in the REP-103 base_footprint frame
+# (+X forward, +Y left, +Z up, z=0 at zero-pose fingertip floor). Native zero
+# is arms-down: palms beside the hips, 192 mm above the floor.
 ZERO_POSE_PALM_MM = {
-    ArmSide.RIGHT: np.array([-225.9987, 0.0002, -460.4500]),
-    ArmSide.LEFT: np.array([226.0001, 0.0002, -460.4500]),
+    ArmSide.RIGHT: np.array([-0.0002, -225.9987, 191.9500]),
+    ArmSide.LEFT: np.array([-0.0002, 226.0001, 191.9500]),
 }
 # Head tip is the tilt motor's output shaft; the native export has no camera link.
-ZERO_POSE_HEAD_MM = np.array([-41.4998, -48.0002, 167.5000])
+ZERO_POSE_HEAD_MM = np.array([48.0002, -41.4998, 819.9000])
 
 
 def _interior_configurations(arm: ArmKinematics, count: int, rng) -> list:
