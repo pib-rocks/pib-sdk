@@ -37,6 +37,7 @@ Two things are true of every module here:
 - [`pib_sdk.features.display`](#pib_sdkfeaturesdisplay) — pib's screen
 - [`pib_sdk.features.relay`](#pib_sdkfeaturesrelay) — solid-state relay
 - [`pib_sdk.features.imu`](#pib_sdkfeaturesimu) — live IMU acceleration and gyro
+- [`pib_sdk.features.hand_imitation`](#pib_sdkfeatureshand_imitation) — native joint-space hand & finger imitation mapper
 
 ---
 
@@ -1194,3 +1195,57 @@ thread; `latest()` itself does not raise for missing data.
 |---|---|---|
 | `latest` | `() -> IMUData | None` | returns `None` until a well-formed sample arrives; does not block or time out |
 | `close` | `() -> None` | connection teardown errors are swallowed |
+
+---
+
+## `pib_sdk.features.hand_imitation`
+
+Pure, ROS-independent mapper converting the 21 MediaPipe hand landmarks emitted
+by `hand_tracking_fast` (`/detections/hand_tracking_fast`) into canonical
+native joint-space radians for all six hand joints per side (`index`, `middle`,
+`ring`, `pinky`, `thumb` stretch in `0..pi/2 rad` and `thumb` opposition in
+`0..2*pi/3 rad`). Per-motor `zero_rad`, transmission `ratio`, polarity, and
+calibration offsets stay owned by `motor_control`'s `JointTable`.
+
+```python
+from pib_sdk.backend import BackendClient
+from pib_sdk.features.hand_imitation import HandImitationConfig, HandImitationMapper
+
+mapper = HandImitationMapper(
+    config=HandImitationConfig(ema_alpha=0.40, endpoint_snap=0.03),
+    backend=BackendClient(host="localhost"),
+)
+targets_rad = mapper.map_hand(
+    keypoint_x,
+    keypoint_y,
+    keypoint_z,
+    side="right",
+    frame_width=1280.0,
+    roi_size=0.25,
+)
+```
+
+`HandImitationConfig` is a frozen dataclass holding the calibrated open/closed
+thresholds (`finger_open_rad`, `finger_closed_rad`, `thumb_stretch_open_rad`,
+`thumb_stretch_closed_rad`, `thumb_opposition_open_ratio`,
+`thumb_opposition_closed_ratio`), exponential moving average weight
+(`ema_alpha`), and soft endpoint snap margin (`endpoint_snap`).
+
+`HandImitationMapper(config=None, joint_limits=None, backend=None)` caches the
+active operational `(min_rad, max_rad)` map via `load_hand_joint_limits` (also
+readable from the `joint_limits` property) and maintains independent EMA state
+per side. Call `map_hand(keypoint_x, keypoint_y, keypoint_z, *, side,
+frame_width, roi_size=None) -> dict[str, float]` per detection frame and
+`reset(side=None) -> None` when a hand disappears.
+
+| Helper | Signature / return | Purpose |
+|---|---|---|
+| `hand_joint_keys` | `(side: str) -> tuple[str, ...]` | Six stable joint keys for `'left'` or `'right'` |
+| `estimate_roi_size` | `(keypoint_x, keypoint_y, frame_width) -> float` | Fallback normalized crop size from 2D palm landmarks |
+| `isotropic_hand_landmarks` | `(keypoint_x, keypoint_y, keypoint_z, *, frame_width, roi_size=None) -> list[Point3]` | Aligns full-frame pixel XY and crop-relative Z onto one distance-invariant scale |
+| `finger_flexion_rad` | `(points, finger) -> float` | 3-joint cumulative flexion `theta_MCP + theta_PIP + theta_DIP` |
+| `thumb_flexion_rad` | `(points) -> float` | Cumulative thumb flexion `theta_MCP + theta_IP` along `CMC -> MCP -> IP -> TIP` |
+| `thumb_opposition_ratio` | `(points) -> float` | Palm-normalized `dist(THUMB_TIP, PINKY_MCP) / dist(INDEX_MCP, PINKY_MCP)` |
+| `landmarks_to_finger_closures` | `(points, *, config=None) -> dict[str, float]` | Raw normalized closures `u in [0.0, 1.0]` for all six DOFs |
+| `load_hand_joint_limits` | `(backend=None) -> dict[str, tuple[float, float]]` | Live operational limits from `GET /joints` with canonical `pib_sdk.joint_limits` fallback |
+| `landmarks_to_hand_joints` | `(keypoint_x, keypoint_y, keypoint_z, *, side, frame_width, roi_size=None, config=None, joint_limits=None) -> dict[str, float]` | Stateless one-shot mapping to native joint radians |
