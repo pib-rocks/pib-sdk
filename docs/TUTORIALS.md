@@ -68,7 +68,7 @@ Kinematics works offline; sending the result needs a live robot.
 from pib_sdk import ArmKinematics, Write, right_arm
 
 arm = ArmKinematics("right")
-target_mm = [0.0, -300.0, 0.0]
+target_mm = [300.0, 0.0, 0.0]  # 300 mm forward from the shoulder plane
 q_deg = arm.inverse_deg(target_mm)
 reached = arm.forward_deg(q_deg).translation
 print(dict(zip(arm.motor_names, q_deg)), reached)
@@ -164,7 +164,7 @@ from pib_sdk.features.drawing import DrawingSurface, image_to_sketch, sketch_to_
 
 sketch = image_to_sketch("line-art.png")
 surface = DrawingSurface(
-    pose_from_xyz_rpy([-350, 100, 850]), width_mm=120, height_mm=120, lift_mm=20
+    pose_from_xyz_rpy([220, -300, -200]), width_mm=120, height_mm=120, lift_mm=20
 )
 trajectory = sketch_to_trajectory(sketch, surface, "right", points_per_stroke=20)
 print(len(trajectory), "waypoints")

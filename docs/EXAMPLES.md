@@ -7,6 +7,7 @@ All scripts are self-contained and run from a checkout after
 | Script | Environment | Purpose |
 |---|---|---|
 | [`kinematics.py`](../examples/kinematics.py) | **Works offline** | Solve IK, print motor order/limits, and verify with FK |
+| [`gestures.py`](../examples/gestures.py) | **Works offline with `--dry-run`** | Aim the head and arm at a target in mm (+X forward, +Y left, +Z up) |
 | [`first_steps.py`](../examples/first_steps.py) | **Needs a live robot** | Connect, read telemetry, configure one motor, make a small move, and return |
 | [`poses_timed.py`](../examples/poses_timed.py) | **Needs a live robot** | Save the arm's current joint positions and smoothly replay named poses |
 | [`vision_depth.py`](../examples/vision_depth.py) | **Needs a live robot** | Save JPEG/depth files and inspect valid depth in millimetres |
@@ -24,7 +25,8 @@ out in the reference.
 ## Run
 
 ```bash
-python examples/kinematics.py --side right --xyz 0 -300 0
+python examples/kinematics.py --side right --xyz 300 0 0
+python examples/gestures.py --dry-run --target 1000 -500 300
 python examples/first_steps.py --host pib.local --motor elbow_right --angle 10
 python examples/poses_timed.py --host pib.local --save-name sdk_start sdk_start:1 rest:2
 python examples/vision_depth.py --host pib.local --output-dir captures

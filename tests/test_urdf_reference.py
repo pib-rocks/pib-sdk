@@ -13,7 +13,6 @@ import pytest
 
 from pib_sdk.kinematics import ChainKinematics
 from pib_sdk.robot_model import (
-    BASE_FRAME_ALIGNMENT,
     BASE_FRAME_LINK,
     DEFAULT_URDF_PATH,
     HEAD,
@@ -128,8 +127,6 @@ def test_forward_kinematics_matches_independent_reference(definition, reference)
         expected = reference.tip_pose(
             definition.tip_frame, dict(zip(definition.urdf_joint_names, q_rad))
         )
-        # The loader turns the export's REP-103 root frame into the SDK base frame.
-        expected = BASE_FRAME_ALIGNMENT.homogeneous @ expected
         expected_translation_mm = expected[:3, 3] * MILLIMETRES_PER_METRE
 
         np.testing.assert_allclose(pose.translation, expected_translation_mm, atol=1e-9)

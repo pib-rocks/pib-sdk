@@ -144,7 +144,7 @@ pip install pib-sdk
 from pib_sdk import fk, ik
 
 # Inverse kinematics: target position in millimetres -> joint angles in radians
-q_rad = ik("right", xyz=[0, -300, 0])
+q_rad = ik("right", xyz=[300, 0, 0])
 print("IK angles:", q_rad)
 
 # Forward kinematics: joint angles in radians -> end-effector pose
@@ -183,7 +183,7 @@ the result feeds straight into `Write.move`:
 ```python
 from pib_sdk import Write, ik_deg, right_arm
 
-q_deg = ik_deg("right", xyz=[0, -300, 0])
+q_deg = ik_deg("right", xyz=[300, 0, 0])
 
 with Write(host="pib.local") as w:   # rosbridge on the robot (constructor default: localhost)
     w.move_deg(right_arm, *q_deg)    # one angle per joint, in order
@@ -306,7 +306,9 @@ python -m pib_sdk.robot_model
 
 ## Conventions
 
-* **Positions**: millimetres.
+* **Positions** use millimetres in the REP-103 base frame. +X points forward,
+  +Y to the robot's left and +Z up. See the [migration guide and gesture examples](docs/PR-2378.md)
+  for coordinates saved with the previous SDK.
 * **Joint angles**: radians (canonical). Order is base → tip, as printed by
   `python -m pib_sdk.robot_model`. Each angle-taking function has a `*_deg`
   sibling for degrees; the wrappers convert and delegate, they carry no logic.
@@ -360,12 +362,12 @@ on the shoulder axis plane):
 
 | arm | pose | position |
 |---|---|---|
-| right | zero | -226.0, 0.0, -460.4 |
-| right | observe | -288.5, -407.0, 81.9 |
-| right | rest | -226.0, -113.3, -448.2 |
-| left | zero | 226.0, 0.0, -460.4 |
-| left | observe | 288.5, -407.0, 81.9 |
-| left | rest | 226.0, -113.3, -448.2 |
+| right | zero | 0.0, -226.0, -460.4 |
+| right | observe | 407.0, -288.5, 81.9 |
+| right | rest | 113.3, -226.0, -448.2 |
+| left | zero | 0.0, 226.0, -460.4 |
+| left | observe | 407.0, 288.5, 81.9 |
+| left | rest | 113.3, 226.0, -448.2 |
 
 See [docs/REFERENCE.md](docs/REFERENCE.md) for the joint table, limits and frame
 notes.

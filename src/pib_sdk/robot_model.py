@@ -31,12 +31,9 @@ conventions: **millimetres** for positions and **radians** for joint angles.
 Loaded models are therefore scaled once from metres to millimetres; angles are
 converted at the API boundary in :mod:`pib_sdk.kinematics`.
 
-The export's root frame is already REP-103 (``+X`` forward, ``+Y`` the robot's
-left, ``+Z`` up). The published base frame of this SDK is that frame turned by
-``-90`` degrees about ``Z`` (``+X`` the robot's left, ``-Y`` forward, ``+Z`` up),
-which is what :func:`pib_sdk.kinematics.to_rep103` maps from; the alignment is
-applied once at load. Its origin is the export's ``root`` link, i.e. the
-shoulder axis plane.
+The SDK uses the export's REP-103 root frame directly: +X forward, +Y to the
+robot's left, +Z up. Its origin is the root link in the shoulder axis plane.
+Custom URDFs should follow the same convention.
 
 Using a different URDF
 ----------------------
@@ -64,11 +61,8 @@ _URDF_PATH_ENVIRONMENT_VARIABLE = "PIB_URDF_PATH"
 # pib's native export, bundled with the package.
 DEFAULT_URDF_PATH = Path(__file__).resolve().parent / "data" / "pib_model.urdf"
 
-# Rotation that turns the export's REP-103 root frame (``+X`` forward, ``+Y`` left)
-# into the SDK's published base frame (``+X`` left, ``-Y`` forward). Both are ``+Z``
-# up, so a single yaw is enough. This is the "model frame" that
-# ``kinematics.to_rep103`` converts from.
-BASE_FRAME_ALIGNMENT = pin.SE3(pin.utils.rotate("z", -np.pi / 2.0), np.zeros(3))
+# Retained for callers comparing SDK poses with the raw URDF.
+BASE_FRAME_ALIGNMENT = pin.SE3.Identity()
 
 # Link of the export whose origin is the published base frame origin.
 BASE_FRAME_LINK = "root"
@@ -284,35 +278,6 @@ def _build_model_from_urdf_path(path: Path) -> pin.Model:
     return pin.buildModelFromUrdf(str(path))
 
 
-def _apply_base_frame_alignment(model: pin.Model) -> None:
-    """Turn the export's REP-103 root frame into the SDK's published base frame once.
-
-    Only the joints and frames attached directly to the universe frame carry the
-    root placement, so rotating those is equivalent to prepending
-    :data:`BASE_FRAME_ALIGNMENT` to the whole tree. A URDF without the expected
-    root link is loaded as-is.
-    """
-    if not model.existFrame(BASE_FRAME_LINK):
-        return
-    root_joint_ids = {
-        joint_id for joint_id in range(1, model.njoints) if model.parents[joint_id] == 0
-    }
-    for joint_id in root_joint_ids:
-        model.jointPlacements[joint_id] = (
-            BASE_FRAME_ALIGNMENT * model.jointPlacements[joint_id]
-        )
-    for index, frame in enumerate(model.frames):
-        if frame.parentJoint == 0:
-            model.frames[index] = frame.__class__(
-                frame.name,
-                frame.parentJoint,
-                frame.parentFrame,
-                BASE_FRAME_ALIGNMENT * frame.placement,
-                frame.type,
-                frame.inertia,
-            )
-
-
 def _load_full_model(path: Path) -> pin.Model:
     """Load (and cache) the complete robot model from the URDF at ``path``."""
     if path not in _FULL_MODEL_CACHE:
@@ -323,7 +288,6 @@ def _load_full_model(path: Path) -> pin.Model:
                 f"{_URDF_PATH_ENVIRONMENT_VARIABLE} environment variable to point at another file."
             )
         model = _build_model_from_urdf_path(path)
-        _apply_base_frame_alignment(model)
         _FULL_MODEL_CACHE[path] = model
     return _FULL_MODEL_CACHE[path]
 

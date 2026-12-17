@@ -34,11 +34,11 @@ ZERO_Q = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 # Measured zero pose (mm) on the bundled native pib_5s export. Native zero is
 # arms-down, so the palms sit beside the hips, below the shoulder axis at the origin.
 ZERO_PALM_MM = {
-    ArmSide.LEFT: np.array([226.0001, 0.0002, -460.4500]),
-    ArmSide.RIGHT: np.array([-225.9987, 0.0002, -460.4500]),
+    ArmSide.LEFT: np.array([-0.0002, 226.0001, -460.4500]),
+    ArmSide.RIGHT: np.array([-0.0002, -225.9987, -460.4500]),
 }
 # The export has no camera link; the head tip is the tilt motor's output shaft.
-ZERO_HEAD_MM = np.array([-41.4998, -48.0002, 167.5000])
+ZERO_HEAD_MM = np.array([48.0002, -41.4998, 167.5000])
 
 # Native joint limits in degrees, keyed by URDF joint name (from the export's <limit>).
 NATIVE_LIMITS_DEG = {
@@ -62,20 +62,20 @@ NATIVE_LIMITS_DEG = {
 # read from the joint's Jacobian column (the raw <axis> element is a local, pre-rotated
 # vector and does not describe the motion in the base frame).
 EFFECTIVE_AXES = {
-    "dof_shoulder_vertical_left": np.array([-1.0, 0.0, 0.0]),
-    "dof_shoulder_horizontal_left": np.array([0.0, -1.0, 0.0]),
+    "dof_shoulder_vertical_left": np.array([0.0, -1.0, 0.0]),
+    "dof_shoulder_horizontal_left": np.array([1.0, 0.0, 0.0]),
     "dof_upper_arm_left_rotation": np.array([0.0, 0.0, 1.0]),
-    "dof_elbow_left": np.array([-1.0, 0.0, 0.0]),
+    "dof_elbow_left": np.array([0.0, -1.0, 0.0]),
     "dof_lower_arm_left_rotation": np.array([0.0, 0.0, 1.0]),
-    "dof_wrist_left": np.array([0.0, 1.0, 0.0]),
-    "dof_shoulder_vertical_right": np.array([-1.0, 0.0, 0.0]),
-    "dof_shoulder_horizontal_right": np.array([0.0, 1.0, 0.0]),
+    "dof_wrist_left": np.array([-1.0, 0.0, 0.0]),
+    "dof_shoulder_vertical_right": np.array([0.0, -1.0, 0.0]),
+    "dof_shoulder_horizontal_right": np.array([-1.0, 0.0, 0.0]),
     "dof_upper_arm_right_rotation": np.array([0.0, 0.0, -1.0]),
-    "dof_elbow_right": np.array([-1.0, 0.0, 0.0]),
+    "dof_elbow_right": np.array([0.0, -1.0, 0.0]),
     "dof_lower_arm_right_rotation": np.array([0.0, 0.0, -1.0]),
-    "dof_wrist_right": np.array([0.0, -1.0, 0.0]),
+    "dof_wrist_right": np.array([1.0, 0.0, 0.0]),
     "dof_turn_head_motor": np.array([0.0, 0.0, 1.0]),
-    "dof_tilt_forward_motor": np.array([-1.0, 0.0, 0.0]),
+    "dof_tilt_forward_motor": np.array([0.0, -1.0, 0.0]),
 }
 
 
@@ -221,15 +221,15 @@ def test_zero_pose_hands_hang_beside_the_hips():
     for side, sign in ((ArmSide.LEFT, 1.0), (ArmSide.RIGHT, -1.0)):
         x, y, z = fk(side, ZERO_Q).translation
         assert -480.0 < z < -430.0, f"{side}: palm at {z:.0f} mm, expected hip height"
-        assert 200.0 < sign * x < 250.0, f"{side}: palm only {abs(x):.0f} mm off centre"
-        assert abs(y) < 2.0, f"{side}: palm {y:.1f} mm forward/behind the mid plane"
+        assert 200.0 < sign * y < 250.0, f"{side}: palm only {abs(y):.0f} mm off centre"
+        assert abs(x) < 2.0, f"{side}: palm {x:.1f} mm forward/behind the mid plane"
 
 
-def test_left_palm_on_positive_x_right_on_negative_x():
-    left_x = fk(ArmSide.LEFT, ZERO_Q).translation[0]
-    right_x = fk(ArmSide.RIGHT, ZERO_Q).translation[0]
-    assert left_x > 0.0
-    assert right_x < 0.0
+def test_left_palm_on_positive_y_right_on_negative_y():
+    left_y = fk(ArmSide.LEFT, ZERO_Q).translation[1]
+    right_y = fk(ArmSide.RIGHT, ZERO_Q).translation[1]
+    assert left_y > 0.0
+    assert right_y < 0.0
 
 
 def test_head_tip_regression():
@@ -246,11 +246,10 @@ def test_head_tilt_axis_is_lateral_and_pan_turns_about_vertical():
     )
 
     tilted = camera_pose(tilt_deg=45.0)
-    # A positive tilt rotates the shaft's +Z about the model's -Y axis, so the component
-    # along the model +Y grows while X stays put: the rotation axis is lateral.
-    shaft_direction = tilted.rotation @ np.array([0.0, 0.0, 1.0])
-    assert shaft_direction[0] == pytest.approx(0.0, abs=1e-5)
-    assert shaft_direction[1] == pytest.approx(np.sin(np.pi / 4), abs=1e-5)
+    # Positive tilt about -Y inclines the shaft's +Z toward -X.
+    shaft_direction = tilted.rotation[:, 2]
+    assert shaft_direction[1] == pytest.approx(0.0, abs=1e-5)
+    assert shaft_direction[0] == pytest.approx(-np.sin(np.pi / 4), abs=1e-5)
     assert shaft_direction[2] == pytest.approx(np.cos(np.pi / 4), abs=1e-5)
 
     panned = camera_pose(pan_deg=90.0)

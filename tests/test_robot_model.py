@@ -165,8 +165,8 @@ def test_arm_chains_are_mirror_symmetric():
         assert left_distance == pytest.approx(right_distance, abs=0.1)
 
 
-def test_base_frame_alignment_applied_once_per_cached_model():
-    """Building the head chain twice must not double-apply BASE_FRAME_ALIGNMENT."""
+def test_head_orientation_stable_across_model_loads():
+    """Repeated loads keep the native head orientation."""
     first = get_head_model()
     second = get_head_model()
     assert first is second

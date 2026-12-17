@@ -217,9 +217,9 @@ degree conversion.
 
 ## `pib_sdk.kinematics`
 
-All angles are degrees, translations are millimetres in pib's base frame, and
-poses are real `pinocchio.SE3` objects. RPY means `[roll, pitch, yaw]` in
-degrees with `Rz(yaw) @ Ry(pitch) @ Rx(roll)`.
+Angles default to radians. Use the `*_deg` wrappers for degrees. Translations
+are millimetres in pib's REP-103 base frame. Poses are `pinocchio.SE3` objects.
+RPY means `[roll, pitch, yaw]` with `Rz(yaw) @ Ry(pitch) @ Rx(roll)`.
 
 **Native model.** The bundled URDF is the native `pib_5s` export: 45 links,
 44 revolute joints, every joint named `dof_*`. Its zero pose is the robot's native
@@ -231,12 +231,12 @@ the origin is the export's `root` link on the shoulder axis plane):
 
 | arm | pose | position |
 |---|---|---|
-| right | zero | -226.0, 0.0, -460.4 |
-| right | observe | -288.5, -407.0, 81.9 |
-| right | rest | -226.0, -113.3, -448.2 |
-| left | zero | 226.0, 0.0, -460.4 |
-| left | observe | 288.5, -407.0, 81.9 |
-| left | rest | 226.0, -113.3, -448.2 |
+| right | zero | 0.0, -226.0, -460.4 |
+| right | observe | 407.0, -288.5, 81.9 |
+| right | rest | 113.3, -226.0, -448.2 |
+| left | zero | 0.0, 226.0, -460.4 |
+| left | observe | 407.0, 288.5, 81.9 |
+| left | rest | 113.3, 226.0, -448.2 |
 
 Native limits, in degrees, straight from the export's `<limit>` elements (the loaded
 models enforce them, so IK never returns a posture outside them):
@@ -265,21 +265,16 @@ frame, which is the rigid mount a camera sits on.
 | `pose_to_xyz_rpy` | `(pose: pin.SE3) -> tuple[np.ndarray, np.ndarray]`; returns copied XYZ millimetres and RPY radians. Attribute/type errors from an invalid pose propagate. |
 | `pose_to_xyz_rpy_deg` | Same, returning RPY degrees. |
 
-### REP-103 frame conversion
+### REP-103 base frame and migration
 
-pib's model base frame uses ``+Z`` up, ``-Y`` forward (out of the chest), and
-``+X`` as the robot's own left. REP-103 is that frame rotated by ``-90`` degrees
-about ``Z``; converting **model → REP-103** applies ``+90`` degrees about ``Z``:
+The SDK uses the native root frame directly. +X points forward, +Y to the
+robot's left and +Z up. Current FK, IK, gestures and drawing surfaces share
+this frame. Supplying coordinates in REP-103 requires no conversion.
 
-``X_rep = -Y_model``, ``Y_rep = +X_model``, ``Z_rep = Z_model``.
-
-The export itself is already REP-103; :data:`pib_sdk.robot_model.BASE_FRAME_ALIGNMENT`
-turns its root frame into the model frame once at load.
-
-| API | Signature and behavior |
-|---|---|
-| `to_rep103` | `(value: pin.SE3 \| Sequence[float]) -> pin.SE3 \| np.ndarray`; maps a millimetre position or full pose (translation and rotation) from the model frame to REP-103. A 3-vector must have length three (`ValueError` otherwise). Returns the same kind (`SE3` in, `SE3` out; array in, array out). |
-| `from_rep103` | Inverse map (``-90`` degrees about ``Z``): ``X_model = +Y_rep``, ``Y_model = -X_rep``, ``Z_model = Z_rep``. Same typing and errors as `to_rep103`. |
+Use `to_rep103(value)` only to migrate legacy SDK data. It maps (x, y, z) to
+(-y, x, z). Use `from_rep103(value)` for the inverse (y, -x, z). Both accept
+a three-element position in millimetres or a full `pin.SE3` pose, rotating
+the orientation as well. See [PR-2378](PR-2378.md) for examples.
 
 ### Effective joint rotation axes (zero configuration)
 
@@ -291,20 +286,20 @@ angular part of that joint's column in ``pin.computeJointJacobians`` /
 
 | Chain | Joint | Effective axis in base (unit vector) |
 |---|---|---|
-| left arm | `dof_shoulder_vertical_left` | ``[-1, 0, 0]`` |
-| left arm | `dof_shoulder_horizontal_left` | ``[0, -1, 0]`` |
+| left arm | `dof_shoulder_vertical_left` | ``[0, -1, 0]`` |
+| left arm | `dof_shoulder_horizontal_left` | ``[+1, 0, 0]`` |
 | left arm | `dof_upper_arm_left_rotation` | ``[0, 0, +1]`` |
-| left arm | `dof_elbow_left` | ``[-1, 0, 0]`` |
+| left arm | `dof_elbow_left` | ``[0, -1, 0]`` |
 | left arm | `dof_lower_arm_left_rotation` | ``[0, 0, +1]`` |
-| left arm | `dof_wrist_left` | ``[0, +1, 0]`` |
-| right arm | `dof_shoulder_vertical_right` | ``[-1, 0, 0]`` |
-| right arm | `dof_shoulder_horizontal_right` | ``[0, +1, 0]`` |
+| left arm | `dof_wrist_left` | ``[-1, 0, 0]`` |
+| right arm | `dof_shoulder_vertical_right` | ``[0, -1, 0]`` |
+| right arm | `dof_shoulder_horizontal_right` | ``[-1, 0, 0]`` |
 | right arm | `dof_upper_arm_right_rotation` | ``[0, 0, -1]`` |
-| right arm | `dof_elbow_right` | ``[-1, 0, 0]`` |
+| right arm | `dof_elbow_right` | ``[0, -1, 0]`` |
 | right arm | `dof_lower_arm_right_rotation` | ``[0, 0, -1]`` |
-| right arm | `dof_wrist_right` | ``[0, -1, 0]`` |
+| right arm | `dof_wrist_right` | ``[+1, 0, 0]`` |
 | head | `dof_turn_head_motor` | ``[0, 0, +1]`` |
-| head | `dof_tilt_forward_motor` | ``[-1, 0, 0]`` |
+| head | `dof_tilt_forward_motor` | ``[0, -1, 0]`` |
 
 Read those vectors as **base-frame components at the neutral configuration, not
 as mechanical roles**. Measured gauge-free — angle and perpendicular distance
@@ -318,9 +313,8 @@ between each pair of consecutive joint axes — the export is clean and symmetri
 | elbow -> forearm | 90.00 deg | 21.00 / 21.00 mm |
 | forearm -> wrist | 90.00 deg | 0.00 / 0.00 mm |
 
-Every difference between the left and the right arm is 0.00 deg and 0.00 mm, so no
-per-side axis correction belongs in the load path: the only load-time transform is
-the base-frame alignment above, which is applied to the root placements only.
+Both arms use the native URDF axes. The loader preserves root placements and
+converts lengths from metres to millimetres.
 
 ### IK failure types
 
@@ -331,7 +325,7 @@ negative cases testable:
 | Exception | When raised |
 |---|---|
 | `InverseKinematicsWorkspaceError` | Target distance from the base exceeds the sampled maximum reach (2000 random in-limit configurations, +5% margin). |
-| `InverseKinematicsBehindBodyError` | Target model-frame `Y` is above 600 mm (behind the torso; `-Y` is forward). |
+| `InverseKinematicsBehindBodyError` | Target base-frame `X` is below -600 mm (behind the torso). |
 | `InverseKinematicsJointLimitError` | With `respect_limits=True`, the solver converged only on out-of-limit joint vectors. |
 | `InverseKinematicsConvergenceError` | No seed met `tolerance` within `max_iterations` and `restarts`. |
 
@@ -411,7 +405,7 @@ shaft and the rigid mount a camera sits on.
 from pib_sdk import ArmKinematics
 
 arm = ArmKinematics("right")
-q_deg = arm.inverse_deg([0, -300, 0])
+q_deg = arm.inverse_deg([300, 0, 0])
 print(arm.motor_names, arm.forward_deg(q_deg).translation)
 ```
 
@@ -419,8 +413,8 @@ print(arm.motor_names, arm.forward_deg(q_deg).translation)
 
 ## `pib_sdk.robot_model`
 
-This module loads the bundled native `pib_5s` URDF through Pinocchio, aligns the
-export's root frame to the published base frame, locks unrelated joints, and
+This module loads the bundled native `pib_5s` URDF through Pinocchio,
+keeps its REP-103 root frame, locks unrelated joints, and
 scales fixed translations from metres to millimetres.
 
 `ArmSide` is a string enum with `RIGHT = "right"` and `LEFT = "left"`.
@@ -770,6 +764,16 @@ You only need this module to share the connection with your own
 
 ---
 
+## `pib_sdk.features.gestures`
+
+`look_at(target_mm)`, `point_to(target_mm, side="right")` and
+`greet(target_mm, side="right")` plan offline in the REP-103 base frame.
+Inspect `gesture.target_deg` or `gesture.waypoints_deg` before calling
+`gesture.play(writer)`. Unreachable targets raise `GestureError`.
+`locate_object([right, down, forward], head_deg=(pan, tilt))` maps optical
+millimetres to base millimetres using the tilt shaft as the optical centre.
+See [examples/gestures.py](../examples/gestures.py) and [PR-2378](PR-2378.md).
+
 ## `pib_sdk.features.drawing`
 
 Traces a raster image into a robot arm motion over a virtual drawing surface,
@@ -783,9 +787,9 @@ from pib_sdk.features.drawing import DrawingSurface, image_to_sketch, sketch_to_
 
 sketch = image_to_sketch("logo.png")   # needs Pillow: pip install pib-sdk[drawing]
 surface = DrawingSurface(
-    pose=pose_from_xyz_rpy([-350, 100, 850], rpy_deg=[0, 0, 0]),
-    width_mm=200,
-    height_mm=200,
+    pose=pose_from_xyz_rpy([220, -300, -200]),
+    width_mm=120,
+    height_mm=120,
 )
 trajectory = sketch_to_trajectory(sketch, surface, side="right")
 

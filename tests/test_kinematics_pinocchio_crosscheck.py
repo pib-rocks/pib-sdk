@@ -12,7 +12,6 @@ from pib_sdk.robot_model import (
     RIGHT_ARM,
     ArmSide,
     ChainDefinition,
-    _apply_base_frame_alignment,
     _build_model_from_urdf_path,
     _resolve_urdf_path,
 )
@@ -46,9 +45,7 @@ def _plain_pinocchio_tip_pose(
     pose at ``definition.tip_frame`` matches when those extras are applied
     identically by hand.
     """
-    # Same in-memory base-frame alignment as robot_model._load_full_model.
     full_model = _build_model_from_urdf_path(_resolve_urdf_path(None))
-    _apply_base_frame_alignment(full_model)
     chain_joint_ids = {
         full_model.getJointId(name) for name in definition.urdf_joint_names
     }

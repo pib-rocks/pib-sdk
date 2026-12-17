@@ -17,9 +17,9 @@ Example
 
     sketch = image_to_sketch("logo.png")
     surface = DrawingSurface(
-        pose=pose_from_xyz_rpy([-350, 100, 850], rpy_deg=[0, 0, 0]),
-        width_mm=200,
-        height_mm=200,
+        pose=pose_from_xyz_rpy([220, -300, -200]),
+        width_mm=120,
+        height_mm=120,
     )
     trajectory = sketch_to_trajectory(sketch, surface, side="right")
 

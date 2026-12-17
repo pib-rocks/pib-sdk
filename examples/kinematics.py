@@ -9,7 +9,7 @@ from pib_sdk import ArmKinematics
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--side", choices=("left", "right"), default="right")
-    parser.add_argument("--xyz", nargs=3, type=float, default=[0.0, -300.0, 0.0])
+    parser.add_argument("--xyz", nargs=3, type=float, default=[300.0, 0.0, 0.0])
     args = parser.parse_args()
 
     arm = ArmKinematics(args.side)

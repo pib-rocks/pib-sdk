@@ -7,9 +7,9 @@ import pytest
 from pib_sdk.kinematics import from_rep103, to_rep103
 from pib_sdk.robot_model import ArmSide, get_arm_model
 
-MODEL_FORWARD = np.array([0.0, -1.0, 0.0])
-MODEL_LEFT = np.array([1.0, 0.0, 0.0])
-MODEL_UP = np.array([0.0, 0.0, 1.0])
+LEGACY_FORWARD = np.array([0.0, -1.0, 0.0])
+LEGACY_LEFT = np.array([1.0, 0.0, 0.0])
+LEGACY_UP = np.array([0.0, 0.0, 1.0])
 
 
 def _effective_rotation_axes_at_zero(chain) -> dict[str, np.ndarray]:
@@ -50,10 +50,10 @@ def test_to_from_rep103_pose_roundtrip():
 
 
 def test_rep103_axes_match_convention():
-    """REP-103 X forward, Y robot-left, Z up — even though the model frame does not."""
-    rep_forward = to_rep103(MODEL_FORWARD)
-    rep_left = to_rep103(MODEL_LEFT)
-    rep_up = to_rep103(MODEL_UP)
+    """REP-103 X forward, Y robot-left, Z up — converting legacy inputs."""
+    rep_forward = to_rep103(LEGACY_FORWARD)
+    rep_left = to_rep103(LEGACY_LEFT)
+    rep_up = to_rep103(LEGACY_UP)
     np.testing.assert_allclose(rep_forward, np.array([1.0, 0.0, 0.0]), atol=1e-9)
     np.testing.assert_allclose(rep_left, np.array([0.0, 1.0, 0.0]), atol=1e-9)
     np.testing.assert_allclose(rep_up, np.array([0.0, 0.0, 1.0]), atol=1e-9)
@@ -63,10 +63,10 @@ def test_effective_joint_axes_not_all_world_z():
     """URDF ``axis`` tags are local; composed transforms tilt several joints."""
     left_axes = _effective_rotation_axes_at_zero(get_arm_model(ArmSide.LEFT))
     np.testing.assert_allclose(
-        left_axes["dof_elbow_left"], np.array([-1.0, 0.0, 0.0]), atol=1e-4
+        left_axes["dof_elbow_left"], np.array([0.0, -1.0, 0.0]), atol=1e-4
     )
     np.testing.assert_allclose(
-        left_axes["dof_shoulder_horizontal_left"], np.array([0.0, -1.0, 0.0]), atol=1e-4
+        left_axes["dof_shoulder_horizontal_left"], np.array([1.0, 0.0, 0.0]), atol=1e-4
     )
     # The forearm roll axis is the arm's long axis and the wrist bend is perpendicular to
     # it, which is what a roll plus a bend requires.

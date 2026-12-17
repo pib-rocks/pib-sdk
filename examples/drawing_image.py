@@ -13,15 +13,16 @@ def main() -> None:
     parser.add_argument("image", type=Path)
     parser.add_argument("--host", default="pib.local")
     parser.add_argument("--side", choices=("left", "right"), default="right")
-    parser.add_argument("--origin", nargs=3, type=float, default=[-350.0, 100.0, 850.0])
+    parser.add_argument("--origin", nargs=3, type=float, help="mm (+X forward, +Y left, +Z up)")
     parser.add_argument("--width", type=float, default=120.0)
     parser.add_argument("--height", type=float, default=120.0)
     parser.add_argument("--rate", type=float, default=6.0)
     args = parser.parse_args()
 
     sketch = image_to_sketch(args.image)
+    origin = args.origin or [220.0, -300.0 if args.side == "right" else 180.0, -200.0]
     surface = DrawingSurface(
-        pose=pose_from_xyz_rpy(args.origin),
+        pose=pose_from_xyz_rpy(origin),
         width_mm=args.width,
         height_mm=args.height,
     )

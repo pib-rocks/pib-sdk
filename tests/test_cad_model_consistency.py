@@ -17,7 +17,6 @@ import pytest
 
 from pib_sdk.kinematics import fk_deg
 from pib_sdk.robot_model import (
-    BASE_FRAME_ALIGNMENT,
     HEAD,
     LEFT_ARM,
     RIGHT_ARM,
@@ -164,7 +163,7 @@ class NativeUrdfKinematics:
                 transform = transform @ _homogeneous(
                     _axis_angle_matrix(joint["axis"], angle), np.zeros(3)
                 )
-        return BASE_FRAME_ALIGNMENT.homogeneous @ transform
+        return transform
 
     def tip_translation_mm(self, tip_link: str, joint_names, q_deg) -> np.ndarray:
         return self.tip_pose(tip_link, joint_names, q_deg)[:3, 3] * 1000.0
